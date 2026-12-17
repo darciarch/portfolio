@@ -1,0 +1,9 @@
+Subsets of these fonts are served from this folder.
+
+adventor-bold.woff2   TeX Gyre Adventor Bold, GUST e-foundry, GUST Font License
+                      https://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt
+ubuntu-sans.woff2     Ubuntu Sans, Canonical Ltd, Ubuntu Font Licence 1.0
+                      https://ubuntu.com/legal/font-licence
+shell-mono.woff2      JetBrains Mono (SIL Open Font License 1.1) patched by Nerd Fonts with
+                      Material Design Icons (Apache License 2.0)
+                      https://www.nerdfonts.com

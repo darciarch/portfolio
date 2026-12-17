@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic simulation live, darciarch</title>
+<meta name="description" content="Cars and bikes on a small road network with speed limits, junctions and a fuel station. A C++ simulation, ported to the browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<style>
+.scene { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 3vw, 48px); align-items: start; }
+#network { width: 100%; aspect-ratio: 1000 / 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+#vehicles td:nth-child(2) { text-align: left; }
+@media (max-width: 1000px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="traffic.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project light">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>Traffic simulation</h1>
+        <p>The final scenario of the C++ project, with the same roads, limits and fuel rules. Here you can send more vehicles in.</p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>C++17 with a Java graphics server</dd></div>
+            <div><dt>This page</dt><dd>Ported to JavaScript, drawn on a canvas</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/traffic-simulation">Source on GitHub</a>
+    </div>
+</header>
+<section class="stage">
+    <div class="scene">
+        <canvas id="network" role="img" aria-label="Road network with moving vehicles"></canvas>
+        <div>
+            <div class="controls">
+                <button class="button" id="car">Add a car</button>
+                <button class="button" id="bike">Add a bike</button>
+                <button class="button quiet" id="pause" aria-pressed="false">Pause</button>
+                <button class="button quiet" id="reset">Start over</button>
+            </div>
+            <label>Simulated minutes per second: <output id="paceout">30</output><input type="range" id="pace" min="3" max="120" step="3" value="30"></label>
+            <dl class="figures" style="margin-top:22px">
+                <div><dt>Time</dt><dd id="time">0 h</dd></div>
+                <div><dt>Fuel at the station</dt><dd id="stock">1000 L</dd></div>
+            </dl>
+            <div class="table">
+                <table>
+                    <thead><tr><th>Vehicle</th><th style="text-align:left">Road</th><th>km/h</th><th>Fuel, L</th></tr></thead>
+                    <tbody id="vehicles"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+</main>
+</body>
+</html>

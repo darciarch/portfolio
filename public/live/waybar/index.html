@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waybar config live, darciarch</title>
+<meta name="description" content="A Catppuccin Mocha status bar for Hyprland, rebuilt for the browser from its original style sheet.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<link rel="stylesheet" href="waybar.css">
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="waybar.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project deep">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>Waybar config</h1>
+        <p>My status bar before I wrote a shell of my own, with the colours, sizes and click actions of the original. Waybar itself only runs on a Wayland desktop.</p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>Waybar, CSS and shell scripts</dd></div>
+            <div><dt>This page</dt><dd>Rebuilt in JavaScript</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/Waybar-Config">Source on GitHub</a>
+    </div>
+</header>
+<section class="desktop" id="desktop">
+    <div class="waybar" id="waybar">
+        <div class="left">
+            <button class="module clock" id="clock"></button>
+            <span class="module battery" id="battery"></span>
+            <span class="module window" id="window"></span>
+        </div>
+        <div class="workspaces" id="workspaces" role="group" aria-label="Workspaces"></div>
+        <div class="right">
+            <button class="module backlight" id="backlight"></button>
+            <button class="module volume" id="volume"></button>
+            <button class="module uptime" id="uptime"></button>
+            <span class="module wifi" id="wifi"></span>
+            <button class="module profile" id="profile"></button>
+            <button class="module sysinfo" id="sysinfo"></button>
+            <button class="module swaync" id="swaync"></button>
+        </div>
+    </div>
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+    <div class="client" id="client"></div>
+    <div class="dim" id="dim"></div>
+</section>
+</main>
+</body>
+</html>

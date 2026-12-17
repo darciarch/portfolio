@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickshell dotfiles live, darciarch</title>
+<meta name="description" content="A desktop shell for Hyprland, rebuilt for the browser: one thin bar, panels that drop down from it, and colours taken from the wallpaper.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="shell.css">
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="shell.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch/darciarch-quickshell-dotfiles">Source</a>
+</header>
+<main class="screen" id="screen">
+    <h1 class="sr">Quickshell dotfiles, rebuilt for the browser</h1>
+    <canvas id="wallpaper" aria-hidden="true"></canvas>
+    <div class="windows" id="windows"></div>
+
+    <div class="top" id="top">
+        <div class="side">
+            <button class="item" data-panel="time" aria-expanded="false"><b id="clock"></b> <span id="date" class="dim"></span></button>
+            <span class="app" id="app"></span>
+        </div>
+        <div class="spaces" id="spaces" role="group" aria-label="Workspaces"></div>
+        <div class="side end">
+            <button class="item icon" id="light" data-panel="control" aria-expanded="false" aria-label="Brightness and volume"></button>
+            <button class="item icon" id="sound" data-panel="control" aria-expanded="false" aria-label="Volume and brightness"></button>
+            <span class="item" id="battery" hidden></span>
+            <button class="item icon" id="bell" data-panel="notes" aria-expanded="false" aria-label="Notifications"></button>
+        </div>
+    </div>
+    <div class="level" id="level" hidden><span id="leveltext"></span></div>
+
+    <section class="panel from-left" id="time" aria-label="Time and weather" hidden>
+        <div class="calendar">
+            <h2 id="weekday"></h2>
+            <p class="dim" id="fulldate"></p>
+            <div class="monthrow">
+                <span id="month"></span>
+                <button class="icon" id="earlier" aria-label="Previous month"></button>
+                <button class="icon" id="later" aria-label="Next month"></button>
+            </div>
+            <div class="days" id="days"></div>
+        </div>
+        <div class="dial" id="dial">
+            <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="30" rx="42" ry="23" fill="none" stroke="currentColor" stroke-dasharray="1.6 1.6" stroke-width=".3"/></svg>
+            <p class="big"><span id="bigclock"></span><small id="seconds"></small></p>
+            <div id="slots"></div>
+            <i class="sun" id="sun"></i>
+        </div>
+        <div class="weather">
+            <form id="placeform"><input id="place" aria-label="Place" autocomplete="off"></form>
+            <p class="now"><i class="glyph" id="skyicon"></i><span id="degrees"></span></p>
+            <p id="sky"></p>
+            <div class="gauges" id="gauges"></div>
+        </div>
+    </section>
+
+    <section class="panel" id="map" aria-label="Workspace map" hidden></section>
+
+    <section class="panel from-right" id="control" aria-label="Control" hidden>
+        <label>Brightness<input type="range" id="brightness" min="10" max="100" value="100"></label>
+        <label>Volume<input type="range" id="volume" min="0" max="100" value="60"></label>
+        <button class="thumb" id="openpicker"><canvas id="thumb" width="640" height="360" aria-hidden="true"></canvas><span>Change the wallpaper</span></button>
+    </section>
+
+    <section class="panel from-right" id="notes" aria-label="Notifications" hidden>
+        <div class="notesrow">
+            <h2>Notifications</h2>
+            <button class="pill" id="quiet" aria-pressed="false">Do not disturb</button>
+            <button class="pill" id="clear">Clear all</button>
+        </div>
+        <ul id="notelist"></ul>
+    </section>
+
+    <div class="toasts" id="toasts" role="status"></div>
+
+    <div class="picker" id="picker" role="dialog" aria-label="Wallpapers" hidden>
+        <div class="cards" id="cards"></div>
+        <p id="cardname"></p>
+        <label class="pill">Use a picture of yours<input type="file" id="own" accept="image/*" class="sr"></label>
+        <p class="dim">The picture stays on your device.</p>
+    </div>
+    <div class="dimmer" id="dimmer"></div>
+</main>
+</body>
+</html>

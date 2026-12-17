@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S&amp;P 500 DCA strategy live, darciarch</title>
+<meta name="description" content="Backtest drawdown-driven buying on the S&amp;P 500, with the original Python script running in your browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="dca.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project deep">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>S&amp;P 500 DCA strategy</h1>
+        <p>Invests in parts and keeps cash back to buy more whenever the index has fallen far enough. The script and the price file come straight from the repository.</p>
+        <p><small>For education. It is not financial advice.</small></p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>Python with pandas</dd></div>
+            <div><dt>This page</dt><dd>The same script, run in your browser</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/dca-sp500-strategy">Source on GitHub</a>
+    </div>
+</header>
+<section class="stage">
+    <div class="desk">
+        <form id="form">
+            <div class="pair">
+                <label>From<input type="month" name="start" placeholder="2010-09"></label>
+                <label>To<input type="month" name="end" placeholder="2025-09"></label>
+            </div>
+            <div class="pair">
+                <label>Money, USD<input type="number" name="total" value="10000" min="1" step="any" required></label>
+                <label>Monthly parts<input type="number" name="tranches" value="4" min="1" max="120" required></label>
+            </div>
+            <label>Buy more when the index is down, %<input name="thresholds" value="10, 15, 20, 25, 30" required pattern="[0-9.,; ]+"></label>
+            <div class="pair">
+                <label>At most
+                    <select name="mode">
+                        <option value="daily">Every day</option>
+                        <option value="weekly" selected>Every week</option>
+                        <option value="biweekly">Every two weeks</option>
+                        <option value="monthly">Every month</option>
+                        <option value="once">Once per level</option>
+                        <option value="off">Never</option>
+                    </select>
+                </label>
+                <label>Amount grows
+                    <select name="formula">
+                        <option value="power">By a power</option>
+                        <option value="linear">In a line</option>
+                        <option value="exponential">Exponentially</option>
+                        <option value="constant">Not at all</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pair">
+                <label>Interest on cash, %<input type="number" name="bond" value="2" min="0" max="30" step="any" required></label>
+                <label>Fee per trade, USD<input type="number" name="fee" value="1" min="0" step="any" required></label>
+            </div>
+            <button class="button" id="run">Run the backtest</button>
+            <button class="button quiet" type="button" id="windows" disabled>Try every five-year stretch</button>
+            <small>The first run downloads Python and pandas, so it takes longer than the next ones.</small>
+        </form>
+        <div>
+            <p class="status" id="status" role="status">Set the rules and run the backtest.</p>
+            <div id="result" hidden>
+                <dl class="figures" id="figures"></dl>
+                <figure class="chart" id="value"></figure>
+                <figure class="chart" id="drawdown"></figure>
+                <h2 style="font-size:22px">Extra buys</h2>
+                <div class="table"><table><thead><tr><th>Index down by</th><th>Buys</th><th>Spent</th></tr></thead><tbody id="buys"></tbody></table></div>
+            </div>
+            <div id="stretches" hidden>
+                <figure class="chart" id="cagr" style="margin-top:36px"></figure>
+                <div class="table"><table><thead><tr><th>From</th><th>To</th><th>Yearly return</th></tr></thead><tbody id="rows"></tbody></table></div>
+            </div>
+            <details><summary>Output of the script</summary><pre class="log" id="log"></pre></details>
+        </div>
+    </div>
+</section>
+</main>
+</body>
+</html>

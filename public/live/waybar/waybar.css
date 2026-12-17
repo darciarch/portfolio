@@ -1,0 +1,33 @@
+/* Colours, paddings and radii from style.css in the repository */
+.desktop { position: relative; flex: 1; min-height: 460px; margin-top: clamp(28px, 4vw, 56px); overflow: hidden; font: 600 12px/1.5 var(--mono); color: #cdd6f4; background: radial-gradient(120% 90% at 75% 110%, #89b4fa 0, #45477a 38%, #1e1e2e 80%); }
+.waybar { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; padding: 2px; min-height: 42px; background: rgb(29 30 41 / .5); transition: background-color .5s; }
+.waybar.empty { background: transparent; }
+.waybar .left, .waybar .right { display: flex; gap: 5px; }
+.waybar .right { justify-content: flex-end; }
+.waybar button { border: 0; font: inherit; cursor: pointer; }
+.module { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 11px; border-radius: 8px; background: #1e1e2e; color: #cdd6f4; white-space: nowrap; font-size: 13px !important; }
+.module i { font-style: normal; font-size: 15px; line-height: 1; }
+.clock { color: #74c7ec; } .battery { color: #a6e3a1; } .battery.warning { color: #f9e2af; } .battery.critical { color: #f38ba8; }
+.backlight { color: #f9e2af; } .volume { color: #94e2d5; } .uptime { color: seashell; } .uptime.running { color: #a6e3a1; } .uptime.paused { color: #f9e2af; }
+.wifi { color: peru; } .wifi.disconnected { color: #6c7086; } .profile, .swaync { color: #cba6f7; }
+.sysinfo { color: #74c7ec; animation: pulse 3s ease-in-out infinite; transition: padding .2s, background-color .2s, color .2s; }
+.sysinfo:hover { padding-inline: 25px; background: #313244; color: #89dceb; animation: none; }
+.sysinfo:active { background: #74c7ec; color: #1e1e2e; }
+@keyframes pulse { 50% { text-shadow: 0 0 6px rgb(116 199 236 / .75); } }
+.workspaces { display: flex; padding: 2px; border: 2px solid #11111b; border-radius: 16px; background: #11111b; }
+.workspaces button { min-width: 30px; height: 26px; border-radius: 16px; background: transparent; color: #cdd6f4; transition: min-width .2s ease-in-out, background-color .2s; }
+.workspaces button:hover { min-width: 40px; background: #264dd0; }
+.workspaces button[aria-pressed="true"] { min-width: 80px; background: #cdd6f4; }
+.tooltip { position: absolute; z-index: 5; top: 40px; padding: 10px 14px; border-radius: 8px; border: 1px solid #45475a; background: #1e1e2e; font-size: 13px; white-space: pre; line-height: 1.6; }
+.tooltip b { color: #cdd6f4; } .tooltip .days { color: #f9e2af; } .tooltip .today { color: #f38ba8; text-decoration: underline; font-weight: 700; }
+.client { position: absolute; z-index: 1; inset: 62px 20px 20px; padding: 18px 20px; overflow: auto; border: 2px solid #89b4fa; border-radius: 10px; background: rgb(30 30 46 / .94); font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.client:empty { display: none; }
+.client em { color: #a6e3a1; font-style: normal; } .client strong { color: #cba6f7; }
+.dim { position: absolute; inset: 0; z-index: 4; background: #000; opacity: 0; pointer-events: none; }
+@media (max-width: 1000px) {
+    .waybar { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .waybar .left, .waybar .right { flex-wrap: wrap; justify-content: center; }
+    .client { top: 150px; }
+    .tooltip { top: 120px; }
+}
+@media (pointer: coarse) { .module, .workspaces button { min-height: 40px; } .client { top: 200px; } }

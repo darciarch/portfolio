@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raptor DCA Engine live, darciarch</title>
+<meta name="description" content="Backtest dollar cost averaging and grid strategies on real prices. The whole Flask app runs in your browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<style>
+#app { flex: none; display: block; width: 100%; height: calc(100dvh - var(--bar)); margin-top: clamp(28px, 4vw, 56px); border: 0; background: #0a0a0a; }
+.start { display: grid; gap: 14px; justify-items: start; max-width: 68ch; }
+.step { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; }
+#percent { font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; }
+#status::before { content: none; }
+/* A band that is woven knot by knot */
+.progress { --knot: 10px; position: relative; width: 100%; height: calc(3 * var(--knot)); overflow: hidden; background: color-mix(in srgb, var(--ink) 14%, var(--bg)); }
+.progress i {
+    position: absolute; inset: 0 auto 0 0; width: calc(var(--done, 0) * 100%); width: round(down, calc(var(--done, 0) * 100%), var(--knot));
+    background: repeating-linear-gradient(90deg, var(--hi) 0 calc(5 * var(--knot)), var(--light) 0 calc(6 * var(--knot)), var(--second) 0 calc(7 * var(--knot)), var(--light) 0 calc(8 * var(--knot)));
+}
+.progress[data-busy] i::after { content: ""; position: absolute; left: 100%; width: var(--knot); height: 100%; background: var(--hi); animation: tie 1s ease-in-out infinite alternate; }
+.progress::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 1px, transparent 0) 0 0 / var(--knot) var(--knot), linear-gradient(var(--bg) 1px, transparent 0) 0 0 / var(--knot) var(--knot); }
+@keyframes tie { from { opacity: .1; } to { opacity: .8; } }
+</style>
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="raptor.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project deep">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>Raptor DCA Engine</h1>
+        <p>Backtests dollar cost averaging and grid strategies, with Monte Carlo runs and interactive reports. The app starts in this tab with its own database; nothing you enter is sent to a server.</p>
+        <p><small>For education and research. It is not financial advice.</small></p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>Python with Flask and pandas</dd></div>
+            <div><dt>This page</dt><dd>The same app, run in your browser</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/Raptor-DCA-Engine">Source on GitHub</a>
+    </div>
+</header>
+<section class="stage" id="before">
+    <div class="start">
+        <div class="step">
+            <p class="status" id="status" role="status">Starting …</p>
+            <span id="percent" aria-hidden="true">0%</span>
+        </div>
+        <div class="progress" id="bar" role="progressbar" aria-label="Loading Raptor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <small>The first visit downloads Python, pandas and Flask, about 25 MB. After that, most of it comes from your browser’s cache.</small>
+        <button class="button" id="retry" hidden>Try again</button>
+        <details><summary>Technical details</summary><pre class="log" id="log"></pre></details>
+    </div>
+</section>
+<iframe id="app" title="Raptor DCA Engine" hidden></iframe>
+</main>
+</body>
+</html>

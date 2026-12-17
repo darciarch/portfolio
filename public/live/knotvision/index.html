@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnotVision live, darciarch</title>
+<meta name="description" content="Convert a flat carpet design into an indexed loom file with the KnotVision converter, running in your browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<style>
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-block: 20px; }
+.views canvas, .views img { width: 100%; height: auto; }
+.views .scroll { overflow: auto; max-height: 80vh; }
+#woven { image-rendering: pixelated; max-width: none; }
+.yarnlist { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 20px; }
+.yarnlist li { display: flex; align-items: center; gap: 9px; font-size: 15px; }
+.yarnlist i { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); }
+.placeholder { display: grid; place-items: center; aspect-ratio: 2 / 3; padding: 24px; text-align: center; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+@media (max-width: 560px) { .views { gap: 12px; } }
+</style>
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="knotvision.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project light">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>KnotVision</h1>
+        <p>Turns a flat carpet design into a loom file: one pixel per point, one colour per yarn. Your image never leaves your browser.</p>
+        <p><small>The step before it, where an image model redraws a photo as a flat design, needs a paid API and is not part of this page.</small></p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>Python with NumPy and SciPy</dd></div>
+            <div><dt>This page</dt><dd>The same converter, run in your browser</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/KnotVision_v3">Source on GitHub</a>
+    </div>
+</header>
+<section class="stage">
+    <div class="desk">
+        <form id="form">
+            <label>Design<input type="file" id="file" accept="image/png,image/jpeg,image/webp"></label>
+            <div class="pair">
+                <label>Width, cm<input type="number" name="width" value="60" min="10" max="400" step="any" required></label>
+                <label>Height, cm<input type="number" name="height" value="90" min="10" max="600" step="any" required></label>
+            </div>
+            <div class="pair">
+                <label>Reed, points per 10 cm<input type="number" name="reed" value="40" min="5" max="120" step="any" required></label>
+                <label>Density, rows per 10 cm<input type="number" name="density" value="50" min="5" max="150" step="any" required></label>
+            </div>
+            <div class="pair">
+                <label>Yarns, at most<input type="number" name="colors" value="5" min="2" max="15" required></label>
+                <label>Symmetry
+                    <select name="symmetry">
+                        <option value="auto">Detect</option>
+                        <option value="both">Both ways</option>
+                        <option value="lr">Left and right</option>
+                        <option value="tb">Top and bottom</option>
+                        <option value="none">None</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pair">
+                <label>Sharpen thin lines<input type="number" name="sharpen" value="1" min="0" max="3" step="0.1" required></label>
+                <label>Smallest area, points<input type="number" name="min_area" value="2" min="0" max="50" required></label>
+            </div>
+            <label class="check"><input type="checkbox" name="stretch"> Stretch to this exact size</label>
+            <button class="button" id="run">Convert to loom points</button>
+            <small>The first run downloads Python, NumPy and SciPy, so it takes longer than the next ones.</small>
+        </form>
+        <div>
+            <p class="status" id="status" role="status">A sample design is loaded. Choose your own, or convert this one.</p>
+            <div class="views">
+                <figure><img id="design" alt="The design to convert"></figure>
+                <figure>
+                    <div class="placeholder" id="empty">The loom points appear here</div>
+                    <div class="scroll" id="scroll" hidden><canvas id="woven" role="img" aria-label="The converted design, one pixel per loom point"></canvas></div>
+                </figure>
+            </div>
+            <div id="result" hidden>
+                <label>Zoom<input type="range" id="zoom" min="1" max="10" step="0.5" value="1"></label>
+                <ul class="yarnlist" id="yarns"></ul>
+                <div class="actions">
+                    <button class="button" id="bmp">Download BMP</button>
+                    <button class="button quiet" id="palette">Download palette</button>
+                </div>
+            </div>
+            <details><summary>What the converter says</summary><pre class="log" id="log"></pre></details>
+        </div>
+    </div>
+</section>
+</main>
+</body>
+</html>

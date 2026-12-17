@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ali Emre Kundak (darciarch)</title>
+<meta name="description" content="Ali Emre Kundak studies computer engineering at RWTH Aachen University and builds desktop tools for Linux, image software for carpet weaving, and simulations of traffic and markets. Every project runs live in the browser.">
+<meta property="og:title" content="Ali Emre Kundak (darciarch)">
+<meta property="og:description" content="Desktop tools for Linux, image software for carpet weaving, and simulations of traffic and markets, all running in the browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/adventor-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/home.css">
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="/js/home.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/" aria-current="page">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+
+<main>
+<h1 class="sr">Ali Emre Kundak (darciarch)</h1>
+<canvas id="loom" role="img" aria-label="A carpet pattern with the name darciarch woven into the middle"></canvas>
+
+<section class="band intro" id="about">
+    <div>
+        <p class="lead">Hi, I’m Ali Emre Kundak. I study computer engineering at RWTH Aachen University and build software for Linux desktops, carpet looms and markets.</p>
+        <p>Before university I worked at a carpet company in Nairobi, where I coordinated the daily business and the shifts of a team of 26. Since 2025 I have been building KnotVision, which turns a customer’s photo of a carpet into a file the loom can weave. The carpet above sits on the same kind of grid, so you can save it as a loom file too.</p>
+        <p>On Linux I shape my own desktop. It started with a Waybar config and grew into a complete shell for Hyprland. I am also in the portfolio management team of the Aachen Investment Club, and I test investing strategies on real prices.</p>
+        <p>Every project on this site runs in your browser, so you can try each one.</p>
+        <dl class="facts">
+            <div><dt>Lives in</dt><dd>Aachen, Germany</dd></div>
+            <div><dt>Speaks</dt><dd>Turkish, German and English</dd></div>
+        </dl>
+        <div class="actions">
+            <a class="button" href="#projects">See the projects</a>
+            <a href="#cv">Read my CV</a>
+        </div>
+    </div>
+    <div class="tools">
+        <p>Draw on the carpet: every knot is mirrored.</p>
+        <div class="row yarns" role="group" aria-label="Yarn">
+            <button class="yarn" style="--c:var(--field)" aria-label="Field colour" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--deep)" aria-label="Dark" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--light)" aria-label="Light" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--accent)" aria-label="Accent" aria-pressed="true"></button>
+            <button class="yarn" style="--c:var(--second)" aria-label="Second accent" aria-pressed="false"></button>
+        </div>
+        <div class="row">
+            <button class="button quiet" id="unpick">Unpick</button>
+            <button class="button quiet" id="save">Save as loom file</button>
+        </div>
+        <p>The site takes its colours from the carpet, the way my shell takes them from the wallpaper. Dye it again:</p>
+        <div class="row" role="group" aria-label="Dye">
+            <button class="dye" value="madder" aria-pressed="true"><i style="--a:#9a1b38;--b:#45d0cf"></i>Madder</button>
+            <button class="dye" value="indigo" aria-pressed="false"><i style="--a:#1f2f86;--b:#ff7d6e"></i>Indigo</button>
+            <button class="dye" value="weld" aria-pressed="false"><i style="--a:#f4b928;--b:#a01038"></i>Weld</button>
+            <button class="dye" value="cochineal" aria-pressed="false"><i style="--a:#f6b6c4;--b:#1b4fa8"></i>Cochineal</button>
+        </div>
+    </div>
+</section>
+
+<section class="band deep" id="projects">
+    <div class="work">
+        <div class="head">
+            <h2>One thin bar, and everything drops down from it</h2>
+            <div>
+                <p>A desktop shell for Hyprland, written in QML with Quickshell. Time, network, media, power and notifications are panels that open from the bar, and the whole shell takes its colours from the wallpaper. One script installs it on Arch, Fedora, Debian, Ubuntu, openSUSE and NixOS.</p>
+                <div class="actions">
+                    <a class="button" href="/live/shell/">Try the shell</a>
+                    <a href="https://github.com/darciarch/darciarch-quickshell-dotfiles">Source</a>
+                </div>
+            </div>
+        </div>
+        <video id="tour" src="/video/shell-tour.mp4" poster="/img/shell-hero.webp" controls muted loop playsinline preload="metadata" aria-label="A 30 second tour of the desktop shell"></video>
+    </div>
+</section>
+
+<section class="band light">
+    <div class="work">
+        <div class="head">
+            <h2>From a photo of a carpet to a file the loom can weave</h2>
+            <div>
+                <p>A woven carpet is a grid of points, and every point is exactly one yarn. KnotVision has an image model redraw a customer’s photo as a flat design, then maps it onto the loom’s grid: no in-between colours, no stray knots, and thin lines that stay one point wide. It is checked with 98 unit tests and six real Wilton carpet designs.</p>
+                <div class="actions">
+                    <a class="button" href="/live/knotvision/">Convert a design</a>
+                    <a href="https://github.com/darciarch/KnotVision_v3">Source</a>
+                </div>
+            </div>
+        </div>
+        <div class="knots">
+            <figure>
+                <canvas id="smooth" width="960" height="1440" role="img" aria-label="A carpet design with smooth curves"></canvas>
+                <figcaption><small>A flat design</small></figcaption>
+            </figure>
+            <figure>
+                <canvas id="points" role="img" aria-label="The top left corner of the design as a coarse grid of points"></canvas>
+                <figcaption><small>Its top left corner on a point grid. This is a plain resize, with mixed colours along every edge. Run the converter to see them gone.</small></figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<section class="band">
+    <div class="work">
+        <div class="head">
+            <h2>Two cars, a bike and one fuel station</h2>
+            <div>
+                <p>An object-oriented traffic simulation in C++17. Vehicles follow speed limits, choose a random road at every junction and refuel at the station; the bike gets a tenth slower every 20 km. This is the road network from the repository, ported to the browser.</p>
+                <div class="actions">
+                    <a class="button" href="/live/traffic/">Add more traffic</a>
+                    <a href="https://github.com/darciarch/traffic-simulation">Source</a>
+                </div>
+            </div>
+        </div>
+        <canvas id="network" role="img" aria-label="Road network with moving vehicles"></canvas>
+    </div>
+</section>
+
+<section class="band deep">
+    <div>
+        <ul class="list">
+            <li>
+                <h3>Raptor DCA Engine</h3>
+                <p>Backtests dollar cost averaging and grid strategies on real prices, with Monte Carlo runs and interactive reports. The whole Flask app starts inside your tab.</p>
+                <a class="button" href="/live/raptor/">Start Raptor</a>
+            </li>
+            <li>
+                <h3>S&amp;P 500 DCA strategy</h3>
+                <p>Buys more the deeper the index falls, then checks whether that was worth it. Spoiler from the repository: it was not.</p>
+                <a class="button" href="/live/dca/">Run the backtest</a>
+            </li>
+            <li>
+                <h3>Crypto tracker</h3>
+                <p>Follows the price of any pair on Binance, every two and a half seconds. <span class="price" id="btc"></span></p>
+                <a class="button" href="/live/crypto/">Track a coin</a>
+            </li>
+            <li>
+                <h3>Waybar config</h3>
+                <p>The status bar that came before the shell: Catppuccin Mocha, a stopwatch in the uptime and the volume under your scroll wheel.</p>
+                <a class="button" href="/live/waybar/">Use the bar</a>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="band light" id="cv">
+    <div class="cv">
+        <h2>CV</h2>
+        <section>
+            <h3>Education</h3>
+            <ul>
+                <li>
+                    <span>Since October 2025</span>
+                    <div>
+                        <h4>RWTH Aachen University</h4>
+                        <p>B.Sc. Computer Engineering, in Aachen, Germany.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>2019 to 2023</span>
+                    <div>
+                        <h4>Çağdaş Öncü Fen Lisesi</h4>
+                        <p>Science high school in Bursa, Turkey. Final grade 99.06 out of 100.</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+        <section>
+            <h3>Work</h3>
+            <ul>
+                <li>
+                    <span>April to July 2025</span>
+                    <div>
+                        <h4>Operations Associate, Kristal Carpets Kenya</h4>
+                        <p>Coordinated the daily business and the shift planning for a team of 26 in Nairobi. Supported key account management across several sales channels, including meetings at Carrefour’s head office, and helped with hiring and with setting up a new branch.</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+        <section>
+            <h3>Awards and activities</h3>
+            <ul>
+                <li>
+                    <span>2026</span>
+                    <div>
+                        <h4>Open source contribution to anifetch</h4>
+                        <p>Fixed a crash in the playback rate option and added a check for its input. The maintainer merged the pull request.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>Since 2025</span>
+                    <div>
+                        <h4>Aachen Investment Club</h4>
+                        <p>Member of the portfolio management team.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>2025</span>
+                    <div>
+                        <h4>AIC x Optiver Hackathon</h4>
+                        <p>Wrote a trading algorithm in Python with a team. It competed in real time on Optiver’s simulated exchange.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>2022</span>
+                    <div>
+                        <h4>Turkish translation of Stellaris</h4>
+                        <p>About 4,300 unique visitors and 420 current subscribers on the Steam Workshop.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>2021</span>
+                    <div>
+                        <h4>TÜBİTAK research competition for school students</h4>
+                        <p>Regional finalist with a cybersecurity game made in Unreal Engine.</p>
+                    </div>
+                </li>
+                <li>
+                    <span>2019 to 2020</span>
+                    <div>
+                        <h4>YouTube channel</h4>
+                        <p>16 videos about space, science and technology, with about 50,000 views.</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+        <section>
+            <h3>Skills</h3>
+            <dl class="facts">
+                <div><dt>Programming</dt><dd>Python, C++, C, Bash and QML</dd></div>
+                <div><dt>Libraries and APIs</dt><dd>NumPy, Pandas, SciPy, Flask, Gemini and OpenAI APIs</dd></div>
+                <div><dt>Linux</dt><dd>Arch Linux, Hyprland, systemd, AUR, shell scripting</dd></div>
+                <div><dt>Tools</dt><dd>Git, Neovim, SQLite, Make, LaTeX, MS Office</dd></div>
+                <div><dt>Languages</dt><dd>Turkish (native), German (C1, telc Deutsch C1 Hochschule), English (C1, IELTS Academic 7.0)</dd></div>
+            </dl>
+        </section>
+    </div>
+</section>
+
+<section class="band" id="repositories">
+    <div>
+        <h2>All public repositories</h2>
+        <ul class="repos" id="repos">
+            <li><a href="https://github.com/darciarch/darciarch-quickshell-dotfiles">darciarch-quickshell-dotfiles</a><p>A Hyprland desktop shell in QML and Quickshell</p></li>
+            <li><a href="https://github.com/darciarch/Waybar-Config">Waybar-Config</a><p>Waybar configuration for Hyprland and Arch Linux</p></li>
+            <li><a href="https://github.com/darciarch/KnotVision_v3">KnotVision_v3</a><p>Carpet photo to weave-ready Texcelle design</p></li>
+            <li><a href="https://github.com/darciarch/KnotVision_v2">KnotVision_v2</a><p>Second version of KnotVision, with training scripts for its own models</p></li>
+            <li><a href="https://github.com/darciarch/KnotVision">KnotVision</a><p>First version of KnotVision</p></li>
+            <li><a href="https://github.com/darciarch/traffic-simulation">traffic-simulation</a><p>Object-oriented traffic simulation in C++17</p></li>
+            <li><a href="https://github.com/darciarch/Raptor-DCA-Engine">Raptor-DCA-Engine</a><p>DCA backtesting engine with Monte Carlo simulations</p></li>
+            <li><a href="https://github.com/darciarch/dca-sp500-strategy">dca-sp500-strategy</a><p>Drawdown-driven buying on the S&amp;P 500</p></li>
+            <li><a href="https://github.com/darciarch/crypto-tracker">crypto-tracker</a><p>Live prices for any Binance pair</p></li>
+        </ul>
+    </div>
+</section>
+</main>
+
+<footer class="band deep foot">
+    <p>Ali Emre Kundak, Aachen</p>
+    <p><a href="https://github.com/darciarch">github.com/darciarch</a></p>
+</footer>
+</body>
+</html>

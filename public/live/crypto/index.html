@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto tracker live, darciarch</title>
+<meta name="description" content="Follow the live price of any pair on Binance.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/live.css">
+<style>
+.tracker { display: grid; gap: 24px; }
+.search { grid-template-columns: minmax(0, 300px) auto; justify-content: start; gap: 12px; align-items: end; }
+.search input { font-size: 20px; text-transform: uppercase; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+#symbol { font-size: clamp(22px, 2.6vw, 30px); }
+#price { font: 700 clamp(44px, 10vw, 120px)/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+</style>
+<script src="/js/carpets.js"></script>
+<script type="module" src="/js/bar.js"></script>
+<script type="module" src="crypto.js"></script>
+</head>
+<body>
+<header class="bar deep">
+    <a class="home" href="/">darciarch</a>
+    <a class="out" href="https://github.com/darciarch">GitHub</a>
+</header>
+<main class="project deep">
+<canvas class="edge" aria-hidden="true"></canvas>
+<header class="title">
+    <div>
+        <h1>Crypto tracker</h1>
+        <p>Type any pair that trades on Binance and follow its price, refreshed every two and a half seconds. A line keeps the prices it has seen.</p>
+    </div>
+    <div>
+        <dl class="facts">
+            <div><dt>Original</dt><dd>Python with Tkinter</dd></div>
+            <div><dt>This page</dt><dd>Rebuilt in JavaScript</dd></div>
+        </dl>
+        <a class="button quiet" href="https://github.com/darciarch/crypto-tracker">Source on GitHub</a>
+    </div>
+</header>
+<section class="stage">
+    <div class="tracker">
+        <form class="search" id="form">
+            <label>Pair<input id="pair" value="BTC-USDT" placeholder="BTC-USDT" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+            <button class="button">Search</button>
+        </form>
+        <div class="quick" id="quick" role="group" aria-label="Common pairs"></div>
+        <div>
+            <h2 id="symbol">BTC-USDT</h2>
+            <p id="price" aria-live="off">…</p>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <figure class="chart" id="line"></figure>
+    </div>
+</section>
+</main>
+</body>
+</html>
