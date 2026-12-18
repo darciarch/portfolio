@@ -71,8 +71,9 @@ class Bike extends Vehicle {
 }
 
 export class Traffic {
+    /** focus points at one part of the network: "roads", "junctions", "station" or "bike". */
     constructor(canvas, { labels = false, onTick } = {}) {
-        Object.assign(this, { canvas, labels, onTick, pace: .5, running: true });
+        Object.assign(this, { canvas, labels, onTick, pace: .5, running: true, focus: null });
         this.context = canvas.getContext("2d");
         this.ways = ROADS.flatMap(([there, back, a, b, length, kind, points]) => {
             const pair = [new Way(there, a, b, length, kind, points), new Way(back, b, a, length, kind, points.toReversed())];
@@ -170,11 +171,23 @@ export class Traffic {
         const roads = this.ways.filter((_, i) => i % 2 === 0);
         for (const way of roads) trace(way, way.kind === "motorway" ? 42 : 34, deep);
         for (const way of roads) {
-            if (way.kind === "motorway") { trace(way, 5, light); trace(way, 2, deep); }
+            if (this.focus === "roads") trace(way, 8, { town: light, country: second, motorway: accent }[way.kind]);
+            else if (way.kind === "motorway") { trace(way, 5, light); trace(way, 2, deep); }
             else trace(way, 2, light, [12, 12]);
         }
 
+        // A ring that breathes around whatever is in focus
+        const pulse = (Math.sin(performance.now() / 280) + 1) / 2;
+        const ring = (x, y, r) => {
+            c.beginPath();
+            c.arc(x, y, r + pulse * 7, 0, 2 * Math.PI);
+            c.lineWidth = 4;
+            c.strokeStyle = accent;
+            c.stroke();
+        };
+
         for (const [name, [x, y]] of Object.entries(JUNCTIONS)) {
+            if (this.focus === "junctions" || (this.focus === "station" && name === STATION)) ring(x, y, 33);
             c.beginPath();
             c.arc(x, y, 27, 0, 2 * Math.PI);
             c.fillStyle = deep;
@@ -189,8 +202,8 @@ export class Traffic {
         c.font = `700 ${size}px "Ubuntu Sans", sans-serif`;
         c.fillStyle = ink;
         c.textBaseline = "middle";
-        c.fillText("Fuel station", 716, small ? 250 : 262);
-        if (this.labels) {
+        c.fillText(this.focus === "station" ? `Fuel station, ${Math.round(this.stock)} L left` : "Fuel station", 716, small ? 250 : 262);
+        if (this.labels || this.focus === "roads") {
             c.fillText(small ? "No limit" : "Motorway, no limit", 790, 450);
             c.fillText(small ? "100 km/h" : "Country road, 100 km/h", 110, 180);
             c.fillText(small ? "50 km/h" : "Town, 50 km/h", 430, 258);
@@ -199,6 +212,7 @@ export class Traffic {
         for (const vehicle of this.vehicles) {
             if (vehicle.waiting) continue;
             const { x, y, angle } = vehicle.way.at(vehicle.position / vehicle.way.length);
+            if (this.focus === "bike" && vehicle.kind === "bike") ring(x, y, small ? 22 : 16);
             c.save();
             c.translate(x, y);
             c.rotate(angle);
@@ -224,7 +238,11 @@ export class Traffic {
                 c.stroke();
             }
             c.restore();
-            if (this.labels) {
+            if (this.focus === "bike" && vehicle.kind === "bike") {
+                c.font = `700 ${small ? 24 : 16}px "Ubuntu Sans", sans-serif`;
+                c.fillStyle = ink;
+                c.fillText(`${Math.round(vehicle.speed)} km/h`, x + 24, y - 22);
+            } else if (this.labels) {
                 c.font = `700 ${small ? 22 : 15}px "Ubuntu Sans", sans-serif`;
                 c.lineWidth = 5;
                 c.strokeStyle = style.getPropertyValue("--bg").trim() || light;

@@ -2,6 +2,9 @@ Subsets of these fonts are served from this folder.
 
 adventor-bold.woff2   TeX Gyre Adventor Bold, GUST e-foundry, GUST Font License
                       https://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt
+archivo-*.woff2       Archivo, Omnibus-Type, SIL Open Font License 1.1: the Google Fonts
+                      subsets for Latin and Latin Extended, widths 62 to 100, weights 700 to 900
+                      https://openfontlicense.org
 ubuntu-sans.woff2     Ubuntu Sans, Canonical Ltd, Ubuntu Font Licence 1.0
                       https://ubuntu.com/legal/font-licence
 shell-mono.woff2      JetBrains Mono (SIL Open Font License 1.1) patched by Nerd Fonts with

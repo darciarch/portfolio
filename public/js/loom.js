@@ -39,8 +39,11 @@ const noise = (a, b) => {
 };
 
 export class Loom {
-    constructor(canvas) {
+    /** With fill, the carpet covers whatever height the page gives the canvas, centred both ways. */
+    constructor(canvas, { fill = false } = {}) {
         this.canvas = canvas;
+        this.fill = fill;
+        this.top = 0;
         this.context = canvas.getContext("2d");
         this.yarn = ACCENT;
         this.edits = new Map(); // "distance from centre x,y" -> yarn, so mirroring is free
@@ -49,7 +52,10 @@ export class Loom {
         this.weave();
 
         new ResizeObserver(() => {
-            if (canvas.clientWidth !== this.width) { this.measure(); this.draw(); }
+            if (canvas.clientWidth !== this.width || (this.fill && canvas.clientHeight !== this.height)) {
+                this.measure();
+                this.draw();
+            }
         }).observe(canvas);
         canvas.addEventListener("pointerdown", (event) => {
             this.last = this.knotAt(event);
@@ -93,6 +99,14 @@ export class Loom {
         this.rows = Math.max(63, Math.round(height / this.size)) | 1;
         this.left = Math.floor((pixels - this.columns * this.size) / 2);
         this.canvas.width = pixels;
+        if (this.fill) {
+            this.height = this.canvas.clientHeight;
+            const tall = Math.round(this.height * ratio);
+            this.rows = Math.max(63, Math.ceil(tall / this.size)) | 1;
+            this.top = Math.floor((tall - this.rows * this.size) / 2);
+            this.canvas.height = tall;
+            return;
+        }
         this.canvas.height = this.rows * this.size;
         this.canvas.style.aspectRatio = `${this.canvas.width} / ${this.canvas.height}`;
     }
@@ -147,22 +161,22 @@ export class Loom {
     /* Drawing */
 
     knot(x, y) {
-        const { context, size, left } = this;
+        const { context, size, left, top } = this;
         // Hand-dyed wool changes a little from row to row (abrash) and from knot to knot
         const abrash = Math.sin(y * .21) * .9 + Math.sin(y * .077 + 2) * .8;
         const shade = Math.max(0, Math.min(4, Math.round(2 + abrash + (noise(x, y) - .5) * 1.8)));
         const gap = size >= 8 ? Math.max(1, Math.round(size / 11)) : 0;
         context.fillStyle = this.shades[this.yarnAt(x, y)][shade];
-        context.fillRect(left + x * size, y * size, size - gap, size - gap);
+        context.fillRect(left + x * size, top + y * size, size - gap, size - gap);
         if (size >= 14) {
             context.fillStyle = "rgb(0 0 0 / .13)";
-            context.fillRect(left + x * size + Math.floor((size - gap) / 2), y * size + gap, 1, size - gap * 2);
+            context.fillRect(left + x * size + Math.floor((size - gap) / 2), top + y * size + gap, 1, size - gap * 2);
         }
     }
 
     row(y) {
         this.context.fillStyle = "#1a0a14";
-        this.context.fillRect(0, y * this.size, this.canvas.width, this.size);
+        this.context.fillRect(0, this.top + y * this.size, this.canvas.width, this.size);
         for (let x = 0; x < this.columns; x++) this.knot(x, y);
     }
 
@@ -192,7 +206,7 @@ export class Loom {
         const scale = this.canvas.width / box.width;
         return {
             x: Math.floor(((event.clientX - box.left) * scale - this.left) / this.size),
-            y: Math.floor((event.clientY - box.top) * scale / this.size)
+            y: Math.floor(((event.clientY - box.top) * scale - this.top) / this.size)
         };
     }
 
