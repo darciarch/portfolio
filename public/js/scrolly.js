@@ -42,19 +42,29 @@ addEventListener("scroll", queue, { passive: true });
 addEventListener("resize", queue);
 reduce.addEventListener("change", queue);
 
-/* Things that only need to happen once, the first time they come into view */
+/* Things that play as they come into view, and play again whenever they come back up from below the screen */
+
+// Out of sight below the screen means the visitor went back up past it: the next time down, it plays again
+const below = (entry) => !entry.isIntersecting && entry.boundingClientRect.top > 0;
 
 const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        seen.unobserve(entry.target);
         entry.target.classList.add("seen");
         entry.target.dispatchEvent(new Event("seen"));
     }
 }, { rootMargin: "0px 0px -12% 0px", threshold: .1 });
+// Only once the whole element is out of sight, so nothing vanishes while it can still be seen
+const gone = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (below(entry)) entry.target.classList.remove("seen");
+});
 
-/** Adds the class "seen" (and fires a "seen" event) when the element first scrolls into view. */
-export const reveal = (element) => seen.observe(element);
+/** Adds the class "seen" (and fires a "seen" event) when the element scrolls into view, and takes it away again once
+    the element is out of sight below the screen. */
+export const reveal = (element) => {
+    seen.observe(element);
+    gone.observe(element);
+};
 
 /** Wraps every word in a span, so headlines can rise word by word and statements light up as they are read. */
 export function words(element) {
@@ -78,7 +88,8 @@ export function words(element) {
     return list;
 }
 
-/** Counts a number up from zero once all of it is in view, keeping its separators and decimals.
+/** Counts a number up from zero once all of it is in view, keeping its separators and decimals, and again each time
+    it comes back up from below the screen.
     It waits for the whole number rather than for reveal(), whose margin leaves out the bottom of the screen:
     a number pinned down there would otherwise stay at zero. */
 export function count(element) {
@@ -88,16 +99,22 @@ export function count(element) {
     const write = (value) => {
         element.textContent = value.toLocaleString("en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     };
+    let counted = false, frame = 0;
     write(0);
-    new IntersectionObserver(([entry], observer) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
+    new IntersectionObserver(([entry]) => {
+        if (below(entry)) {
+            counted = false;
+            cancelAnimationFrame(frame);
+            write(0);
+        }
+        if (counted || entry.intersectionRatio < .99) return;
+        counted = true;
         const start = performance.now();
         const step = (now) => {
             const t = clamp((now - start) / 1400);
             write(target * (1 - (1 - t) ** 3));
-            if (t < 1) requestAnimationFrame(step);
+            if (t < 1) frame = requestAnimationFrame(step);
         };
-        requestAnimationFrame(step);
-    }, { threshold: 1 }).observe(element);
+        frame = requestAnimationFrame(step);
+    }, { threshold: [0, 1] }).observe(element);
 }

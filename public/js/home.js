@@ -435,14 +435,13 @@ const announce = () => {
     }
 };
 
-/* Scrolling through the pinned stretch moves the tour on, one quarter of it per part. The first time down after
-   the page is shown, every part plays out before the next can come: the scroll cannot get past the end of its
-   quarter until its glide has ended and the drawing has stood still for a moment, and the scroll has rested,
-   so a fling that is still going cannot carry the visitor on to the next part. Meanwhile the line above the
-   part fills with the time left. Going back up, a second time down, or following a link that crosses the
-   stretch holds nothing. */
+/* Scrolling through the pinned stretch moves the tour on, one quarter of it per part. Each time the visitor comes down
+   into it from above, every part plays out before the next can come: the scroll cannot get past the end of its
+   quarter, nor out of the stretch after the last part, until its glide has ended and the drawing has stood still for
+   a moment. Meanwhile the line above the part fills with the time left. Going back up holds nothing, and neither does
+   going down again without first going back above the stretch, arriving inside it some other way (a reload that keeps
+   the scroll, say), or following a link across it. */
 const DWELL = 900; // how long a finished stage stands still before the next part can come, in milliseconds
-const REST = 250; // how long the scroll has to rest before it may move on
 const knotPin = $("#knot-pin");
 const knotParts = partsOf($("#knot-parts"), (i) => {
     knotsCaption.textContent = CAPTIONS[i];
@@ -451,7 +450,11 @@ const knotParts = partsOf($("#knot-parts"), (i) => {
     announce();
 });
 const knotSteps = knotParts.buttons.length;
-let reached = 0, heldFrom = 0, heldUntil = 0, pushed = 0, scrollAt = 0, holding = 0, travelling = false, travelTimer = 0;
+// After the last part comes half a part's worth of scroll where it stays as it is. Holding the way out pushes the
+// scroll back from there, while the tour is still pinned, so the push back never shows.
+const knotSlots = knotSteps + .5;
+let reached = 0, fromTop = false, wasInside = false, heldFrom = 0, heldUntil = 0, scrollAt = 0, holding = 0;
+let travelling = false, travelTimer = 0;
 knotParts.show(0, 0);
 // The line of the part showing follows the scroll, but while a part is held it fills no faster than the time
 const fillKnots = () => {
@@ -462,32 +465,37 @@ const fillKnots = () => {
     knotParts.show(index, fill);
     if (now < heldUntil) holding = requestAnimationFrame(fillKnots);
 };
-let wasInside = false;
 track(knotPin, (rect, height) => {
     // How far along the tour the scroll is, in parts. It runs on past the last part as the stretch scrolls away,
     // so leaving while the last part still plays is held as well.
-    const along = -rect.top / Math.max(1, rect.height - height) * knotSteps;
+    const along = -rect.top / Math.max(1, rect.height - height) * knotSlots;
     let at = clamp(along, 0, knotSteps);
     let index = Math.min(knotSteps - 1, Math.floor(at));
     let inside = rect.top <= 0 && rect.bottom >= height;
     const now = performance.now();
+    // Above the stretch, the next way down plays the whole tour again
+    if (rect.top > 0) {
+        fromTop = true;
+        reached = 0;
+        heldUntil = 0;
+    }
     let first = false;
-    if (moving && (inside || wasInside) && goingDown && !travelling) {
-        const allowed = now < heldUntil || now - pushed < REST ? reached : reached + 1;
+    if (moving && fromTop && (inside || wasInside) && goingDown && !travelling) {
+        const allowed = now < heldUntil ? reached : reached + 1;
         if (Math.floor(along) > allowed && allowed < knotSteps) {
             // Back to just before the end of the part allowed. A little short of it, so rounding cannot tip it over.
             at = allowed + .97;
             index = allowed;
             inside = true;
-            pushed = now;
             nudged = true;
-            scrollTo({ top: scrollY + rect.top + (rect.height - height) * at / knotSteps, behavior: "instant" });
+            scrollTo({ top: scrollY + rect.top + (rect.height - height) * at / knotSlots, behavior: "instant" });
             // The next push down starts from here: measured from where it was pushed back from, it would not look
             // like a move down at all, and would slip through
             frameY = scrollY;
         }
         first = index > reached;
     }
+    if (!inside && rect.top <= 0) fromTop = false; // out at the bottom: from here on, nothing is a first way down
     wasInside = inside;
     if (first) {
         heldFrom = now;
@@ -518,13 +526,12 @@ document.addEventListener("click", (event) => {
 knotParts.buttons.forEach((button, i) => button.addEventListener("click", () => {
     travel();
     const top = knotPin.getBoundingClientRect().top + scrollY;
-    scrollTo({ top: top + (knotPin.offsetHeight - innerHeight) * (i + .02) / knotSteps });
+    scrollTo({ top: top + (knotPin.offsetHeight - innerHeight) * (i + .02) / knotSlots });
 }));
 
-// Coming back to the page from another one starts the first time over
+// Coming back to the page from another one, the drawing starts over if the tour is still to come
 addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
-    reached = heldUntil = pushed = 0;
     if (knotPin.getBoundingClientRect().top > innerHeight) {
         cancelAnimationFrame(glide);
         knotsAt = 0;

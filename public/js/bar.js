@@ -8,21 +8,16 @@ const make = (tag, props = {}, ...children) => {
 const address = ({ slug }) => `/live/${slug}/`;
 const here = projects.findIndex((project) => location.pathname.startsWith(address(project)));
 
-/* Navigation: two menus that drop down from the bar. The name opens the parts of the home page, the places on that
-   page, each with a # in front as in-page links; the projects are pages of their own, so they open from the word
-   next to it. The parts follow the sections of home.html, by their ids. */
+/* Navigation: two menus that drop down from the bar. The name opens the parts of the home page, each with a # in
+   front as in-page links: four of them, each covering one or more sections of home.html, by their ids. The projects
+   are pages of their own, so they open from the word next to it. */
 const PLACES = [
-    ["top", "The carpet", "Weave into it, at the top"],
-    ["about", "About me", "A few words and the short facts"],
-    ["projects", "Projects", "All seven at a glance"],
-    ["shell", "Linux desktop", "The Quickshell dotfiles", "01"],
-    ["knotvision", "Carpet weaving", "KnotVision, from design to loom", "02"],
-    ["traffic", "Traffic", "A simulation in C++17", "03"],
-    ["more", "Markets and more", "Raptor, DCA, crypto and Waybar", "04"],
-    ["cv", "CV", "Education, work and skills", "05"],
-    ["repositories", "Repositories", "Everything else on GitHub", "06"]
+    ["top", "About me", "The carpet, and a few words about me", ["top", "about"]],
+    ["projects", "Projects", "Seven of them, all live in the browser", ["projects", "shell", "knotvision", "traffic", "more"]],
+    ["cv", "CV", "Education, work and skills", ["cv"]],
+    ["repositories", "Repositories", "Everything else on GitHub", ["repositories"]]
 ];
-const onHome = PLACES.every(([id]) => document.getElementById(id));
+const onHome = PLACES.every(([, , , sections]) => sections.every((id) => document.getElementById(id)));
 const toPart = (id) => onHome ? `#${id}` : id === "top" ? "/home" : `/home#${id}`;
 
 // A plain word in the bar, in the same type as the name, with a small arrow to show that a menu opens from it
@@ -38,10 +33,9 @@ opensPlaces.append(make("span", { className: "sr", textContent: onHome ? ", part
 const opensProjects = dropper("projects-opener", "Projects", "menu");
 if (here >= 0) opensProjects.dataset.here = "";
 
-const placeLinks = PLACES.map(([id, title, about, number]) => make("a", { href: toPart(id) },
+const placeLinks = PLACES.map(([id, title, about]) => make("a", { href: toPart(id) },
     make("b", { textContent: title }),
-    make("span", { textContent: about }),
-    make("i", { textContent: number ?? "" })));
+    make("span", { textContent: about })));
 const places = make("ul", { className: "menu places", id: "places", hidden: true }, ...placeLinks.map((link) => make("li", {}, link)));
 places.setAttribute("aria-label", onHome ? "Parts of this page" : "Parts of the home page");
 
@@ -65,16 +59,16 @@ for (const list of [places, menu]) [...list.children].forEach((item, n) => item.
 const nav = make("nav", { ariaLabel: "Main" }, opensPlaces, places, opensProjects, menu);
 homeLink.replaceWith(nav);
 
-// On the home page, the part under the middle of the screen is the one lit in the menu
+// On the home page, the part whose section is under the middle of the screen is the one lit in the menu
 if (onHome) {
     const middle = new IntersectionObserver((seen) => {
         for (const { target, isIntersecting } of seen) {
             if (!isIntersecting) continue;
-            const at = PLACES.findIndex(([id]) => id === target.id);
+            const at = PLACES.findIndex(([, , , sections]) => sections.includes(target.id));
             placeLinks.forEach((link, i) => i === at ? link.setAttribute("aria-current", "location") : link.removeAttribute("aria-current"));
         }
     }, { rootMargin: "-45% 0px -54% 0px" });
-    PLACES.forEach(([id]) => middle.observe(document.getElementById(id)));
+    PLACES.flatMap(([, , , sections]) => sections).forEach((id) => middle.observe(document.getElementById(id)));
 }
 
 /* Colours: every page takes its five yarns from one carpet, and the bar can dye it again */

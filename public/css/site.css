@@ -89,14 +89,12 @@ a:hover { text-decoration-thickness: 2px; }
 .menu a { position: relative; border-radius: 12px; transition: background-color .2s, color .2s; }
 .menu a:focus-visible { outline-offset: -3px; }
 
-/* The parts of the home page, read down three columns: the start, the project chapters, the rest.
-   The part you are reading is lit. */
-.places { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 4px 8px; }
-.places a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 3px 9px; padding: 11px 14px 12px; }
+/* The four parts of the home page, side by side. The part you are reading is lit. */
+.places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.places a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 3px 9px; padding: 12px 14px 13px; }
 .places a::before { content: "#"; grid-area: 1 / 1; font: 700 15px/1 var(--mono); color: var(--hi); }
 .places b { grid-area: 1 / 2; font: 700 18px/1.2 var(--display); }
 .places span { grid-area: 2 / 2; font-size: 14px; line-height: 1.35; opacity: .75; }
-.places i { grid-area: 1 / 3; font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: .04em; opacity: .6; }
 .places a:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .places a[aria-current] { background: var(--hi); color: var(--bg); }
 .places a[aria-current]::before { color: inherit; }
@@ -149,7 +147,7 @@ a:hover { text-decoration-thickness: 2px; }
     .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-    .places { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; gap: 2px; }
+    .places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
     .bar .ends { gap: 8px; }

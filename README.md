@@ -22,32 +22,6 @@ It is a Cloudflare Worker with static assets. There is no build step, no framewo
 - **The Python projects** run in a Web Worker on [Pyodide](https://pyodide.org). The page downloads the project's current source from its own repository and runs it unchanged, patching only what cannot work in a browser. Raptor runs its whole Flask app behind a service worker.
 - **The colours** come from four carpet palettes, each made of five yarns. The colour picker in the bar switches between them and every page, canvas and chart repaints to match.
 
-## Running it locally
-
-You need [Node.js](https://nodejs.org) for Wrangler, Cloudflare's command-line tool.
-
-```sh
-npx wrangler dev
-```
-
-This serves the site and the `/api/*` routes on http://localhost:8787. A GitHub token is optional and only raises the rate limit for the repository list: put `GITHUB_TOKEN=...` in a `.dev.vars` file, which git ignores.
-
-For a quick look without the Worker:
-
-```sh
-python3 -m http.server -d public 8000
-```
-
-Open the home page at http://localhost:8000/home.html: on Cloudflare it is served at `/home`, and `/` leads there. The pages work, but anything that needs `/api/*` does not: the repository list keeps the copy written into the HTML, and the Python projects cannot fetch their source.
-
-## Deploying
-
-```sh
-npx wrangler deploy
-```
-
-The configuration is in `wrangler.jsonc`.
-
 ## Licence
 
 The code is released under the [MIT Licence](LICENSE).
