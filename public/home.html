@@ -19,13 +19,13 @@
 </head>
 <body>
 <header class="bar deep">
-    <a class="home" href="/" aria-current="page">darciarch</a>
+    <a class="home" href="/home" aria-current="page">darciarch</a>
     <a class="out" href="https://github.com/darciarch">GitHub</a>
 </header>
 
 <main>
 <h1 class="sr">Ali Emre Kundak (darciarch)</h1>
-<section class="hero" aria-label="The carpet">
+<section class="hero" id="top" aria-label="The carpet">
     <canvas id="loom" role="img" aria-label="A carpet pattern with the name darciarch woven into the middle"></canvas>
     <div class="loom-tools" role="group" aria-label="Weave into the carpet">
         <p>Draw on the carpet. Every knot you tie is mirrored.</p>
@@ -155,13 +155,13 @@
         <div class="knot-tour">
             <figure class="board">
                 <canvas id="knots" role="img" aria-label="A flat carpet design, then its top left corner on the loom’s grid of points"></canvas>
-                <figcaption id="knots-caption">A flat design</figcaption>
+                <figcaption><span id="knots-caption">A flat design</span> <span id="knots-step">1 / 4</span></figcaption>
             </figure>
             <div>
                 <ol class="parts stacked" id="knot-parts" aria-label="From a design to loom points">
                     <li><button class="part"><b>A flat design</b> <span>The image model redraws the photo as a flat design, with smooth curves like this one.</span></button></li>
                     <li><button class="part"><b>A grid of points</b> <span>A woven carpet is a grid of points, and every point is exactly one yarn. Here is the top left corner, with the loom’s grid on top.</span></button></li>
-                    <li><button class="part"><b>A plain resize</b> <span>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for.</span></button></li>
+                    <li><button class="part"><b>A plain resize</b> <span>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for. Here they stay bright while the rest fades.</span></button></li>
                     <li><button class="part"><b>One yarn per point</b> <span>Every point takes the nearest of the five yarns, and the in-between colours are gone.</span></button></li>
                 </ol>
                 <dl class="stats">
@@ -346,7 +346,10 @@
 <section class="repos-band deep knotted" id="repositories" aria-labelledby="repos-title">
     <header class="chapter-head">
         <p class="eyebrow"><span>06</span> <b>Everything else</b></p>
-        <h2 class="rise" id="repos-title">All public repositories.</h2>
+        <div class="repos-head">
+            <h2 class="rise" id="repos-title">All public repositories.</h2>
+            <p class="tally" id="tally" hidden><b id="commits"></b> <span>commits across <span id="repo-count"></span> repositories</span></p>
+        </div>
     </header>
     <ul class="repos" id="repos">
         <li><a href="https://github.com/darciarch/darciarch-quickshell-dotfiles">darciarch-quickshell-dotfiles</a><p>A Hyprland desktop shell in QML and Quickshell</p></li>

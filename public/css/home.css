@@ -65,14 +65,13 @@ h2 { font-size: clamp(36px, 5vw, 80px); line-height: .88; }
 }
 /* Reading on down the page, the bar steps up out of the way; scrolling up brings it straight back */
 .bar.tucked:not(:focus-within) { translate: 0 calc(-100% - 56px); }
-.bar .home { font-size: 19px; }
-.bar nav > a, .opener { height: 38px; border-radius: 9px; font-size: 15px; }
+.bar :is(.home, .drop) { font-size: 19px; }
 .bar .out {
     display: flex; align-items: center; height: 38px; padding: 2px 14px 0; border-radius: 9px;
     background: var(--hi); color: var(--bg); font-size: 16px; font-stretch: 82%;
 }
 .bar .out:hover { background: var(--ink); }
-.menu { inset: calc(100% + 8px) 0 auto; border: 0; border-radius: 14px; box-shadow: 0 24px 50px -20px rgb(0 0 0 / .7); }
+.menu { inset: calc(100% + 8px) 0 auto; padding: 12px; border: 0; border-radius: 14px; box-shadow: 0 24px 50px -20px rgb(0 0 0 / .7); }
 .progress { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px; background: var(--hi); transform-origin: left; transform: scaleX(var(--progress, 0)); pointer-events: none; }
 
 /* Stepped knots where one section meets the next */
@@ -193,13 +192,19 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
    and every quarter of that scroll moves it on by one part. */
 .board { --bg: var(--light); --ink: var(--deep); padding: clamp(10px, 1.2vw, 16px); border-radius: 18px; background: var(--bg); color: var(--ink); box-shadow: 10px 10px 0 color-mix(in srgb, var(--deep) 45%, #000); }
 .board figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 12px; font: 700 13px/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
-.knot-pin { height: calc(100svh + 4 * 45svh); }
+.knot-pin { height: calc(100svh + 4 * 55svh); }
 .knot-tour {
     position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px clamp(40px, 6vw, 96px); align-items: center; align-content: center; padding-block: 24px;
 }
 .knot-tour .board { width: min(100%, 100svh - 112px); justify-self: center; }
 .knot-tour .parts.stacked { gap: 14px; }
+/* The part showing stands out clearly from the others, so the step from one part to the next is plain to see */
+.knot-tour .part { opacity: .4; }
+.knot-tour .part[aria-current], .knot-tour .part:hover, .knot-tour .part:focus-visible { opacity: 1; }
+.knot-tour .part b { transition: color .3s; }
+.knot-tour .part[aria-current] b { color: var(--hi); }
+#knots-step { font-variant-numeric: tabular-nums; opacity: .7; }
 #knots { width: 100%; aspect-ratio: 1; border-radius: 10px; }
 .stats { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: clamp(22px, 2.4vw, 32px); }
 .stats div { display: flex; flex-direction: column-reverse; }
@@ -275,25 +280,24 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
 .skills dd span { padding: 7px 14px 6px; border: 2px solid var(--line); border-radius: 99px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s, border-color .2s; }
 .skills dd span:hover { border-color: var(--hi); background: var(--hi); color: var(--bg); }
 
-/* 06: repositories, as small cards side by side */
+/* 06: repositories, one row each */
 .repos-band h2 { font-size: clamp(32px, 3.6vw, 56px); }
-.repos-band .chapter-head { margin-bottom: clamp(24px, 3vw, 40px); }
-.repos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
-.repos li {
-    position: relative; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 16px;
-    border: 2px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent);
-    transition: border-color .2s, background-color .2s;
-}
-.repos li:hover { border-color: var(--hi); background: color-mix(in srgb, var(--hi) 8%, transparent); }
-.repos li:has(a:focus-visible) { outline: 3px solid var(--hi); outline-offset: 3px; }
-.repos li::after { content: "↗"; position: absolute; top: 15px; right: 16px; font-size: 20px; line-height: 1; transition: translate .2s, color .2s; }
-.repos li:hover::after { translate: 3px -3px; color: var(--hi); }
-.repos a { padding-right: 28px; font-size: 21px; font-stretch: 75%; line-height: 1; text-decoration: none; overflow-wrap: anywhere; }
+.repos-band .chapter-head { max-width: none; margin-bottom: clamp(24px, 3vw, 40px); }
+.repos-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
+.tally { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.tally b { font-family: var(--headline); font-weight: 900; font-stretch: 75%; font-size: clamp(40px, 4vw, 64px); line-height: .85; color: var(--hi); font-variant-numeric: tabular-nums; }
+.tally > span { font-size: 15px; }
+.repos { border-top: 2px solid var(--line); }
+.repos li { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 40px; gap: 6px clamp(24px, 4vw, 64px); align-items: center; padding: 24px 0; border-bottom: 2px solid var(--line); }
+.repos li:has(a:focus-visible) { outline: 3px solid var(--hi); outline-offset: 4px; }
+.repos li::after { content: "↗"; grid-column: 3; grid-row: 1 / span 2; justify-self: end; font-size: 26px; line-height: 1; transition: translate .2s, color .2s; }
+.repos li:hover::after { translate: 4px -4px; color: var(--hi); }
+.repos a { grid-row: 1 / span 2; font-size: clamp(24px, 2.6vw, 40px); font-stretch: 72%; line-height: .95; text-decoration: none; overflow-wrap: anywhere; }
 .repos a:focus-visible { outline: none; }
 .repos a::after { content: ""; position: absolute; inset: 0; }
 .repos li:hover a { color: var(--hi); }
-.repos p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; line-height: 1.45; }
-.repos .meta { display: block; margin-top: auto; padding-top: 6px; font: 500 12.5px/1.4 var(--mono); opacity: .72; }
+.repos p { grid-column: 2; font-size: 16px; line-height: 1.4; }
+.repos .meta { font: 500 13px/1.4 var(--mono); opacity: .75; }
 
 /* The end of the carpet */
 .foot { padding: var(--pad) var(--gutter) 0; }
@@ -314,6 +318,7 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
     :root { --pad: clamp(64px, 14vw, 104px); }
     .intro, .overview, .foot-main, .group, .chapter-head.split, .knot-tour { grid-template-columns: minmax(0, 1fr); }
     .group > h3 { position: static; }
+    .tally { align-items: flex-start; text-align: left; }
     .tag { left: 8px; bottom: 8px; gap: 6px; padding: 6px 9px 5px; font-size: 14px; }
     .tag i { font-size: 11px; }
 
@@ -331,11 +336,14 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
     .thread { display: none; }
     .tiles { grid-template-columns: minmax(0, 1fr); }
     .tile:nth-child(even) { transform: rotate(1deg); }
+    .repos li { grid-template-columns: minmax(0, 1fr) 32px; }
+    .repos a { grid-row: auto; }
+    .repos p { grid-column: 1; }
+    .repos li::after { grid-column: 2; grid-row: 1 / span 3; }
 }
 @media (max-width: 700px) {
     .bar { top: 8px; width: calc(100% - 16px); padding: 0 6px 0 14px; }
-    .bar .home { font-size: 18px; }
-    .bar nav > a, .opener { padding: 0 8px; }
+    .bar :is(.home, .drop) { font-size: 18px; }
     .bar .out { height: 36px; padding: 2px 10px 0; font-size: 15px; }
     .loom-tools p { flex-basis: 100%; }
 }
@@ -343,6 +351,10 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
     .parts { grid-template-columns: minmax(0, 1fr); }
     .controls { gap: 10px; padding: 36px 12px 10px; }
     .play { width: 34px; height: 34px; }
+}
+/* On the narrowest screens the GitHub button gives way to the two menus; the footer links to GitHub as well */
+@media (max-width: 340px) {
+    .bar .out { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .grow { scale: none; }

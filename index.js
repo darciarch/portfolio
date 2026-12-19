@@ -1,5 +1,5 @@
 // The pages are static files in public/. This Worker only answers /api/*:
-//   /api/repos               the public repositories, straight from GitHub
+//   /api/repos               the public repositories, straight from GitHub, with how many commits each has
 //   /api/source/<repo>.zip   the current source of a Python project, run in the visitor's browser
 //   /api/candles             daily or minute prices for the Raptor backtests
 
@@ -60,17 +60,31 @@ function match(url, env) {
 async function repos(env) {
     const headers = { ...AGENT, Accept: "application/vnd.github+json" };
     if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
-    const list = await getJson(`https://api.github.com/users/${OWNER}/repos?per_page=100&sort=pushed`, headers);
-    return json(list
-        .filter((repo) => !repo.private && !repo.fork)
-        .map((repo) => ({
-            name: repo.name,
-            description: repo.description,
-            language: repo.language,
-            stars: repo.stargazers_count,
-            pushed: repo.pushed_at,
-            url: repo.html_url
-        })));
+    const list = (await getJson(`https://api.github.com/users/${OWNER}/repos?per_page=100&sort=pushed`, headers))
+        .filter((repo) => !repo.private && !repo.fork);
+    // A count that GitHub refuses is left out as null rather than failing the whole list
+    const commits = await Promise.all(list.map((repo) => commitsIn(repo.name, headers).catch(() => null)));
+    return json(list.map((repo, i) => ({
+        name: repo.name,
+        description: repo.description,
+        language: repo.language,
+        stars: repo.stargazers_count,
+        pushed: repo.pushed_at,
+        url: repo.html_url,
+        commits: commits[i]
+    })));
+}
+
+// The commits on a repository's default branch. GitHub has no field for it, so this asks for one commit per page:
+// the link to the last page then says how many pages, and so how many commits, there are.
+async function commitsIn(name, headers) {
+    const response = await fetch(`https://api.github.com/repos/${OWNER}/${name}/commits?per_page=1`, { headers });
+    if (response.status === 409) return 0; // GitHub's answer for a repository without any commits
+    if (!response.ok) throw new Error(`api.github.com answered ${response.status} for ${name}`);
+    const last = response.headers.get("Link")?.match(/[?&]page=(\d+)>; rel="last"/);
+    if (!last) return (await response.json()).length;
+    await response.body?.cancel();
+    return Number(last[1]);
 }
 
 async function archive(name) {

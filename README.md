@@ -18,7 +18,7 @@ It is a Cloudflare Worker with static assets. There is no build step, no framewo
 
 ## How it works
 
-- **The Worker** (`index.js`) answers only `/api/*` and hands every other path to the static files in `public/`. It serves the list of public repositories from the GitHub API, the source of the Python projects as a zip, and price history from Yahoo Finance with Binance as a fallback for crypto. Every answer is cached.
+- **The Worker** (`index.js`) answers only `/api/*` and hands every other path to the static files in `public/`. It serves the list of public repositories from the GitHub API, with how many commits each has, the source of the Python projects as a zip, and price history from Yahoo Finance with Binance as a fallback for crypto. Every answer is cached.
 - **The Python projects** run in a Web Worker on [Pyodide](https://pyodide.org). The page downloads the project's current source from its own repository and runs it unchanged, patching only what cannot work in a browser. Raptor runs its whole Flask app behind a service worker.
 - **The colours** come from four carpet palettes, each made of five yarns. The colour picker in the bar switches between them and every page, canvas and chart repaints to match.
 
@@ -38,7 +38,7 @@ For a quick look without the Worker:
 python3 -m http.server -d public 8000
 ```
 
-The pages work, but anything that needs `/api/*` does not: the repository list keeps the copy written into the HTML, and the Python projects cannot fetch their source.
+Open the home page at http://localhost:8000/home.html: on Cloudflare it is served at `/home`, and `/` leads there. The pages work, but anything that needs `/api/*` does not: the repository list keeps the copy written into the HTML, and the Python projects cannot fetch their source.
 
 ## Deploying
 

@@ -27,18 +27,33 @@ $("#save").addEventListener("click", () => {
 });
 
 /* A thread along the bottom of the bar: how much of the page is behind you.
-   The bar steps out of the way while you read on down the page, and comes back as soon as you scroll up. */
+   The bar steps out of the way only once you have read on down the page for a while, more than half a screen
+   without turning back, so a short scroll leaves it where it is. It comes back as soon as you scroll up. */
 const bar = $(".bar");
 const progress = document.createElement("span");
 progress.className = "progress";
 bar.append(progress);
-let lastY = scrollY;
+const TUCK_AFTER = .6; // of the screen's height, scrolled down in one go
+let lastY = scrollY, frameY = scrollY, downFrom = scrollY, goingDown = false, nudged = false;
 track(document.body, (rect, height) => {
     progress.style.setProperty("--progress", pinned(rect, height).toFixed(4));
-    const y = scrollY, moved = y - lastY;
+    const y = scrollY;
+    goingDown = y > frameY; // read by the scenes after this one, in the same frame
+    frameY = y;
+    if (nudged) { // the page moved itself back (see KnotVision), which is no reason to show or hide the bar
+        nudged = false;
+        lastY = y;
+        return;
+    }
+    const moved = y - lastY;
     if (y > 80 && Math.abs(moved) < 8) return; // the wobble of a touchpad decides nothing
     lastY = y;
-    bar.classList.toggle("tucked", y > 80 && moved > 0 && $("#menu")?.hidden !== false);
+    if (moved < 0 || y <= 80) {
+        downFrom = y;
+        bar.classList.remove("tucked");
+    } else if (y - downFrom > height * TUCK_AFTER && !bar.querySelector(".menu:not([hidden])")) {
+        bar.classList.add("tucked");
+    }
 });
 
 /* Headlines rise word by word; cards and rows come in as they are reached */
@@ -260,10 +275,12 @@ new IntersectionObserver(([entry]) => {
     resume();
 }, { threshold: .35 }).observe(tour);
 
-/* 02: KnotVision. The design zooms into its corner, the loom's grid appears,
-   a plain resize mixes the colours, then the points are rewoven with one yarn each. */
+/* 02: KnotVision. The design zooms into its corner, the loom's grid appears, a plain resize mixes the colours
+   and everything but the mixed points fades, then the points are rewoven with one yarn each. */
 const knots = $("#knots");
+const board = knots.closest(".board");
 const knotsCaption = $("#knots-caption");
+const knotsStep = $("#knots-step");
 const POINTS = 60, CORNER = 480;
 const smooth = Object.assign(document.createElement("canvas"), { width: 960, height: 1440 });
 drawDesign(smooth);
@@ -272,10 +289,13 @@ const plainPen = plain.getContext("2d", { willReadFrequently: true });
 plainPen.imageSmoothingQuality = "high";
 plainPen.drawImage(smooth, 0, 0, CORNER, CORNER, 0, 0, POINTS, POINTS);
 const snapped = Object.assign(document.createElement("canvas"), { width: POINTS, height: POINTS });
+// Opaque on the points the plain resize left as one yarn, clear on the mixed ones: the veil pales only the former
+const clean = Object.assign(document.createElement("canvas"), { width: POINTS, height: POINTS });
 {
     const palette = Object.values(SAMPLE_YARNS).map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
     const image = plainPen.getImageData(0, 0, POINTS, POINTS);
     const data = image.data;
+    const mask = new ImageData(POINTS, POINTS);
     for (let i = 0; i < data.length; i += 4) {
         let best = palette[0], distance = Infinity;
         for (const colour of palette) {
@@ -283,13 +303,26 @@ const snapped = Object.assign(document.createElement("canvas"), { width: POINTS,
             if (d < distance) { distance = d; best = colour; }
         }
         data.set([...best, 255], i);
+        if (distance < 1500) mask.data[i + 3] = 255; // closer than this, the eye cannot tell it from the yarn
     }
     snapped.getContext("2d").putImageData(image, 0, 0);
+    clean.getContext("2d").putImageData(mask, 0, 0);
 }
+const veil = Object.assign(document.createElement("canvas"), { width: POINTS, height: POINTS });
+const dyeVeil = () => {
+    const pen = veil.getContext("2d");
+    pen.globalCompositeOperation = "copy";
+    pen.drawImage(clean, 0, 0);
+    pen.globalCompositeOperation = "source-in";
+    pen.fillStyle = yarn("light");
+    pen.fillRect(0, 0, POINTS, POINTS);
+    pen.globalCompositeOperation = "source-over";
+};
+dyeVeil();
 const CAPTIONS = [
     "A flat design",
     "Top left corner, 60 × 60 points",
-    "A plain resize: mixed colours",
+    "A plain resize: the mixed points",
     "One yarn per point"
 ];
 let knotsAt = 0, knotsShown = -1, knotsSize = 0;
@@ -303,11 +336,13 @@ function paintKnots() {
     }
     if (Math.abs(knotsAt - knotsShown) < .002) return;
     knotsShown = knotsAt;
+    // Each stage has its own stretch of the glide, so one change has finished before the next begins
     const at = knotsAt;
-    const zoom = ease(clamp((at - .2) / .7));
-    const grid = ease(clamp((at - .55) / .4));
-    const mixed = ease(clamp((at - 1.45) / .45));
-    const woven = clamp((at - 2.3) / .6);
+    const zoom = ease(clamp((at - .1) / .6));
+    const grid = ease(clamp((at - .6) / .35));
+    const mixed = ease(clamp((at - 1.1) / .4));
+    const pale = ease(clamp((at - 1.5) / .4));
+    const woven = clamp((at - 2.1) / .8);
     const span = Math.exp(Math.log(1440) + (Math.log(CORNER) - Math.log(1440)) * zoom);
     const k = size / span;
     const pen = knots.getContext("2d");
@@ -324,9 +359,15 @@ function paintKnots() {
         pen.drawImage(plain, 0, 0, CORNER, CORNER);
         pen.globalAlpha = 1;
     }
+    const rows = Math.round(woven * POINTS);
+    const top = (POINTS - rows) * CORNER / POINTS;
+    // The rows not rewoven yet keep the veil, which leaves only the mixed points in full colour
+    if (pale > 0 && rows < POINTS) {
+        pen.globalAlpha = pale * .72;
+        pen.drawImage(veil, 0, 0, POINTS, POINTS - rows, 0, 0, CORNER, top);
+        pen.globalAlpha = 1;
+    }
     if (woven > 0) {
-        const rows = Math.round(woven * POINTS);
-        const top = (POINTS - rows) * CORNER / POINTS;
         if (rows) pen.drawImage(snapped, 0, POINTS - rows, POINTS, rows, 0, top, CORNER, CORNER - top);
         if (rows < POINTS) {
             pen.fillStyle = yarn("accent");
@@ -355,7 +396,9 @@ function paintKnots() {
 }
 new ResizeObserver(paintKnots).observe(knots);
 
-// Each part glides the drawing from where it is to its own stage: forwards, or rewinding to the start
+// Each part glides the drawing from where it is to its own stage. Forwards it takes its time, so every change can
+// be followed; rewinding to an earlier part is quicker.
+const glideLength = (from, to) => to > from ? Math.min(1200 + 1000 * (to - from), 4500) : 600 + 300 * (from - to);
 let glide = 0;
 const knotsTo = (target) => {
     cancelAnimationFrame(glide);
@@ -365,7 +408,7 @@ const knotsTo = (target) => {
         return;
     }
     const from = knotsAt, start = performance.now();
-    const length = 900 + 450 * Math.abs(target - from);
+    const length = glideLength(from, target);
     const step = (now) => {
         const t = clamp((now - start) / length);
         knotsAt = from + (target - from) * ease(t);
@@ -374,23 +417,121 @@ const knotsTo = (target) => {
     };
     glide = requestAnimationFrame(step);
 };
-// Scrolling through the pinned stretch moves the tour on; clicking a part scrolls to where it begins
+
+// A new part is announced on the board as well as in the list: a ring goes out from its edge and the caption rises in
+let announced = false;
+const announce = () => {
+    if (!moving || !announced) {
+        announced = true;
+        return;
+    }
+    const ring = getComputedStyle(board).getPropertyValue("--hi").trim();
+    board.animate([
+        { outlineStyle: "solid", outlineWidth: "4px", outlineColor: ring, outlineOffset: "0px" },
+        { outlineStyle: "solid", outlineWidth: "4px", outlineColor: "transparent", outlineOffset: "18px" }
+    ], { duration: 750, easing: "cubic-bezier(.2, .75, .1, 1)" });
+    for (const words of [knotsCaption, knotsStep]) {
+        words.animate([{ opacity: 0, transform: "translateY(.7em)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.2, .75, .1, 1)" });
+    }
+};
+
+/* Scrolling through the pinned stretch moves the tour on, one quarter of it per part. The first time down after
+   the page is shown, every part plays out before the next can come: the scroll cannot get past the end of its
+   quarter until its glide has ended and the drawing has stood still for a moment, and the scroll has rested,
+   so a fling that is still going cannot carry the visitor on to the next part. Meanwhile the line above the
+   part fills with the time left. Going back up, a second time down, or following a link that crosses the
+   stretch holds nothing. */
+const DWELL = 900; // how long a finished stage stands still before the next part can come, in milliseconds
+const REST = 250; // how long the scroll has to rest before it may move on
 const knotPin = $("#knot-pin");
 const knotParts = partsOf($("#knot-parts"), (i) => {
     knotsCaption.textContent = CAPTIONS[i];
+    knotsStep.textContent = `${i + 1} / ${CAPTIONS.length}`;
     knotsTo(i);
+    announce();
 });
 const knotSteps = knotParts.buttons.length;
+let reached = 0, heldFrom = 0, heldUntil = 0, pushed = 0, scrollAt = 0, holding = 0, travelling = false, travelTimer = 0;
 knotParts.show(0, 0);
+// The line of the part showing follows the scroll, but while a part is held it fills no faster than the time
+const fillKnots = () => {
+    const index = Math.min(knotSteps - 1, Math.floor(scrollAt));
+    const now = performance.now();
+    let fill = scrollAt - index;
+    if (index === reached && now < heldUntil) fill = Math.min(fill, (now - heldFrom) / (heldUntil - heldFrom));
+    knotParts.show(index, fill);
+    if (now < heldUntil) holding = requestAnimationFrame(fillKnots);
+};
+let wasInside = false;
 track(knotPin, (rect, height) => {
-    const at = pinned(rect, height) * knotSteps;
-    const index = Math.min(knotSteps - 1, Math.floor(at));
-    knotParts.show(index, at - index);
+    // How far along the tour the scroll is, in parts. It runs on past the last part as the stretch scrolls away,
+    // so leaving while the last part still plays is held as well.
+    const along = -rect.top / Math.max(1, rect.height - height) * knotSteps;
+    let at = clamp(along, 0, knotSteps);
+    let index = Math.min(knotSteps - 1, Math.floor(at));
+    let inside = rect.top <= 0 && rect.bottom >= height;
+    const now = performance.now();
+    let first = false;
+    if (moving && (inside || wasInside) && goingDown && !travelling) {
+        const allowed = now < heldUntil || now - pushed < REST ? reached : reached + 1;
+        if (Math.floor(along) > allowed && allowed < knotSteps) {
+            // Back to just before the end of the part allowed. A little short of it, so rounding cannot tip it over.
+            at = allowed + .97;
+            index = allowed;
+            inside = true;
+            pushed = now;
+            nudged = true;
+            scrollTo({ top: scrollY + rect.top + (rect.height - height) * at / knotSteps, behavior: "instant" });
+            // The next push down starts from here: measured from where it was pushed back from, it would not look
+            // like a move down at all, and would slip through
+            frameY = scrollY;
+        }
+        first = index > reached;
+    }
+    wasInside = inside;
+    if (first) {
+        heldFrom = now;
+        heldUntil = now + glideLength(knotsAt, index) + DWELL;
+    }
+    if (inside) reached = Math.max(reached, index);
+    scrollAt = at;
+    cancelAnimationFrame(holding);
+    fillKnots();
+});
+
+// Following a link on this page, or clicking a part, carries the visitor wherever it goes without holding them
+const travel = () => {
+    travelling = true;
+    clearTimeout(travelTimer);
+    travelTimer = setTimeout(() => { travelling = false; }, 2500); // for browsers without scrollend
+};
+// The journey ends a frame after the scroll does, so the stretch still sees where it arrived as part of it
+addEventListener("scrollend", () => {
+    if (!travelling) return;
+    clearTimeout(travelTimer);
+    requestAnimationFrame(() => requestAnimationFrame(() => { travelling = false; }));
+});
+document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[href*='#']");
+    if (link && link.pathname === location.pathname) travel();
 });
 knotParts.buttons.forEach((button, i) => button.addEventListener("click", () => {
+    travel();
     const top = knotPin.getBoundingClientRect().top + scrollY;
     scrollTo({ top: top + (knotPin.offsetHeight - innerHeight) * (i + .02) / knotSteps });
 }));
+
+// Coming back to the page from another one starts the first time over
+addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    reached = heldUntil = pushed = 0;
+    if (knotPin.getBoundingClientRect().top > innerHeight) {
+        cancelAnimationFrame(glide);
+        knotsAt = 0;
+        paintKnots();
+        knotParts.show(0, 0);
+    }
+});
 
 /* 03: the traffic simulation points at whichever part was picked last */
 const traffic = new Traffic($("#network"));
@@ -470,11 +611,12 @@ document.addEventListener("dye", () => {
     fringe.draw();
     traffic.draw();
     coverTraffic.draw();
+    dyeVeil();
     knotsShown = -1;
     paintKnots();
 });
 
-/* Repositories, live from GitHub; the list in the page is the fallback */
+/* Repositories, live from GitHub, with the commits in all of them added up; the list in the page is the fallback */
 const list = $("#repos");
 const ago = (date) => {
     const days = Math.round((new Date(date) - Date.now()) / 864e5);
@@ -487,7 +629,8 @@ try {
     const response = await fetch("/api/repos");
     if (!response.ok) throw new Error(response.status);
     const known = new Map([...list.children].map((item) => [$("a", item).textContent, $("p", item)?.textContent]));
-    list.replaceChildren(...(await response.json()).map((repo) => {
+    const repos = await response.json();
+    list.replaceChildren(...repos.map((repo) => {
         const item = document.createElement("li");
         const link = Object.assign(document.createElement("a"), { href: repo.url, textContent: repo.name });
         const about = Object.assign(document.createElement("p"), { textContent: repo.description || known.get(repo.name) || "" });
@@ -499,5 +642,12 @@ try {
         item.append(link, about, facts);
         return item;
     }));
+    // The total only shows when every repository could be counted: a partial sum would read as the whole
+    if (repos.length && repos.every((repo) => Number.isFinite(repo.commits))) {
+        $("#commits").textContent = repos.reduce((sum, repo) => sum + repo.commits, 0).toLocaleString("en");
+        $("#repo-count").textContent = repos.length;
+        $("#tally").hidden = false;
+        count($("#commits"));
+    }
 } catch { /* keep the list that came with the page */ }
 appear([...list.children]);

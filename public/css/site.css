@@ -55,31 +55,65 @@ a:hover { text-decoration-thickness: 2px; }
 /* The bar, after the one in the Quickshell project */
 .bar {
     position: sticky; top: 0; z-index: 20; height: var(--bar);
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
     padding: 0 max(14px, env(safe-area-inset-left, 0px)); background: var(--bg); color: var(--ink);
 }
 .bar a { text-decoration: none; }
 .bar .home { font: 700 17px/1 var(--display); padding: 14px 0; }
-.bar nav { display: flex; gap: 4px; }
-.bar nav > a, .opener { display: flex; align-items: center; gap: 8px; height: var(--bar); padding: 0 14px; border: 0; background: none; color: inherit; font: 400 16px/1 var(--text); cursor: pointer; }
-.bar nav > a:hover, .opener:hover, .opener[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
-.opener[data-here] { color: var(--hi); font-weight: 700; }
-.opener::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.opener[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+.bar nav { display: flex; align-items: center; gap: 6px; }
 
-/* The projects, dropping down from the bar */
-.menu {
-    position: absolute; inset: 100% 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-    max-height: calc(100dvh - var(--bar)); overflow: auto; padding: 18px calc(var(--gutter) - 16px) 24px;
-    background: var(--bg); border-bottom: 6px solid var(--field); animation: drop .2s ease-out;
+/* The name and the word Projects: plain words in the type of the name, each with a small arrow that shows a menu opens from it */
+.bar .drop {
+    flex: none; display: flex; align-items: center; gap: 8px; height: 38px; margin: 0; padding: 0 10px; border: 0; border-radius: 9px;
+    background: none; color: inherit; font: 700 17px/1 var(--display); white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s;
 }
-@keyframes drop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-.menu a { display: grid; gap: 3px; align-content: start; height: 100%; padding: 14px 16px; border-radius: 12px; }
-.menu b { font: 700 18px/1.2 var(--display); }
-.menu span { font-size: 15px; line-height: 1.4; }
-.menu a:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
-.menu a[aria-current] { background: var(--hi); color: var(--bg); }
+.bar .drop.home { margin-left: -10px; } /* the name keeps its place against the edge of the bar */
+.drop::after {
+    content: ""; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0;
+    rotate: 45deg; opacity: .7; transition: rotate .25s, margin .25s, opacity .2s;
+}
+.drop:hover, .drop[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.drop:hover::after, .drop[aria-expanded="true"]::after { opacity: 1; }
+.drop[aria-expanded="true"]::after { margin-top: 3px; rotate: 225deg; }
+.drop[data-here] { color: var(--hi); }
+
+/* Both menus slide down from the bar, and their entries settle in one after another */
+.menu {
+    position: absolute; inset: 100% 0 auto; display: grid; gap: 8px;
+    max-height: calc(100dvh - var(--bar)); overflow: auto; padding: 18px calc(var(--gutter) - 16px) 24px;
+    background: var(--bg); border-bottom: 6px solid var(--field); animation: drop .35s cubic-bezier(.2, .75, .1, 1);
+}
+.menu > li { animation: settle .45s cubic-bezier(.2, .75, .1, 1) calc(80ms + var(--n, 0) * 30ms) backwards; }
+@keyframes drop { from { clip-path: inset(0 0 100% 0); translate: 0 -12px; } to { clip-path: inset(0); translate: none; } }
+@keyframes settle { from { opacity: 0; translate: 0 -10px; } }
+.menu a { position: relative; border-radius: 12px; transition: background-color .2s, color .2s; }
 .menu a:focus-visible { outline-offset: -3px; }
+
+/* The parts of the home page, read down three columns: the start, the project chapters, the rest.
+   The part you are reading is lit. */
+.places { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 4px 8px; }
+.places a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 3px 9px; padding: 11px 14px 12px; }
+.places a::before { content: "#"; grid-area: 1 / 1; font: 700 15px/1 var(--mono); color: var(--hi); }
+.places b { grid-area: 1 / 2; font: 700 18px/1.2 var(--display); }
+.places span { grid-area: 2 / 2; font-size: 14px; line-height: 1.35; opacity: .75; }
+.places i { grid-area: 1 / 3; font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: .04em; opacity: .6; }
+.places a:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.places a[aria-current] { background: var(--hi); color: var(--bg); }
+.places a[aria-current]::before { color: inherit; }
+
+/* The projects: numbered cards, and one more for everything else */
+.projects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.projects a { display: grid; gap: 4px; align-content: start; height: 100%; padding: 14px 16px 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.projects a::after { content: "→"; position: absolute; top: 11px; right: 14px; opacity: 0; translate: -6px 0; transition: opacity .2s, translate .2s; }
+.projects a:hover::after, .projects a:focus-visible::after { opacity: 1; translate: none; }
+.projects i { margin-bottom: 4px; font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: .04em; color: var(--hi); }
+.projects b { font: 700 18px/1.2 var(--display); }
+.projects span { font-size: 15px; line-height: 1.4; opacity: .8; }
+.projects a:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.projects a[aria-current] { background: var(--hi); color: var(--bg); }
+.projects a[aria-current] i { color: inherit; }
+.projects .rest a { align-content: end; background: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 22%, transparent); }
+.projects .rest a:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .bar .out { justify-self: end; font-size: 15px; padding: 10px 0; }
 
 /* The colours of the site, in the bar on every page */
@@ -112,10 +146,10 @@ a:hover { text-decoration-thickness: 2px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding-block: 32px; font-size: 15px; }
 
 @media (max-width: 1000px) {
-    .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 900px) {
-    .bar nav > .wide { display: none; }
+@media (max-width: 760px) {
+    .places { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; gap: 2px; }
 }
 @media (max-width: 640px) {
     .bar .ends { gap: 8px; }
@@ -124,11 +158,14 @@ a:hover { text-decoration-thickness: 2px; }
     .dye:not([aria-pressed="true"]) { display: none; }
 }
 @media (max-width: 560px) {
-    .bar { grid-template-columns: auto 1fr auto; gap: 6px; }
-    .bar nav { justify-self: end; gap: 0; }
-    .bar nav > a, .opener { padding: 0 10px; font-size: 15px; }
-    .menu { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 4px 16px; }
+    .bar { gap: 6px; }
+    .bar nav { gap: 2px; }
+    .bar .drop { gap: 6px; padding: 0 7px; }
+    .bar .drop.home { margin-left: -7px; }
+    .menu { padding: 8px 4px 16px; }
+    .projects { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .menu a { padding: 10px 12px; }
+    .menu span { display: none; }
 }
 @media (max-width: 340px) {
     .bar .out { display: none; }
