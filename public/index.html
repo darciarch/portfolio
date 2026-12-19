@@ -79,24 +79,24 @@
             <a class="button" href="#shell">Start with the shell</a>
         </div>
     </div>
-    <div class="fan">
-        <a class="fan-card" href="#shell" style="--i:0">
+    <ol class="covers" aria-label="The four chapters">
+        <li><a class="cover" href="#shell">
             <img src="/img/shell-hero.webp" alt="" loading="lazy" decoding="async">
-            <b>Linux desktop</b>
-        </a>
-        <a class="fan-card" href="#knotvision" style="--i:1">
-            <canvas id="fan-design" width="480" height="720"></canvas>
-            <b>Carpet weaving</b>
-        </a>
-        <a class="fan-card" href="#traffic" style="--i:2">
-            <canvas id="fan-traffic"></canvas>
-            <b>Traffic</b>
-        </a>
-        <a class="fan-card" href="#more" style="--i:3">
+            <span class="tag"><i>01</i> Linux desktop</span>
+        </a></li>
+        <li><a class="cover" href="#knotvision">
+            <canvas id="cover-design" width="480" height="720"></canvas>
+            <span class="tag"><i>02</i> Carpet weaving</span>
+        </a></li>
+        <li><a class="cover" href="#traffic">
+            <canvas id="cover-traffic"></canvas>
+            <span class="tag"><i>03</i> Traffic</span>
+        </a></li>
+        <li><a class="cover" href="#more">
             <svg class="paths" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <b>Markets</b>
-        </a>
-    </div>
+            <span class="tag"><i>04</i> Markets</span>
+        </a></li>
+    </ol>
 </section>
 
 <section class="chapter knotted" id="shell" aria-labelledby="shell-title">
@@ -116,10 +116,17 @@
     <div class="tour">
         <figure class="screen grow">
             <video id="tour" src="/video/shell-tour.mp4" poster="/img/shell-hero.webp" muted loop playsinline preload="metadata" aria-label="A 30 second tour of the desktop shell"></video>
-            <button class="play" id="play" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M8 5v14l11-7z"/><path class="off" d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
-                <span class="sr">Play the tour</span>
-            </button>
+            <div class="controls">
+                <button class="play" id="play" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M8 5v14l11-7z"/><path class="off" d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
+                    <span class="sr">Play the tour</span>
+                </button>
+                <span class="time" id="tour-time" aria-hidden="true">0:00 / 0:30</span>
+                <div class="seek">
+                    <span class="track" id="tour-track" aria-hidden="true"></span>
+                    <input type="range" id="seek" min="0" max="30" step="0.05" value="0" aria-label="Position in the tour">
+                </div>
+            </div>
         </figure>
         <ol class="parts" id="shell-parts" aria-label="Parts of the tour">
             <li><button class="part" data-from="0" data-to="4.6"><b>The bar</b> <span>It starts as one thin bar along the top of the screen.</span></button></li>
@@ -144,22 +151,24 @@
             </div>
         </div>
     </header>
-    <div class="knot-tour">
-        <figure class="board">
-            <canvas id="knots" role="img" aria-label="A flat carpet design, then its top left corner on the loom’s grid of points"></canvas>
-            <figcaption id="knots-caption">A flat design</figcaption>
-        </figure>
-        <div>
-            <ol class="parts stacked" id="knot-parts" aria-label="From a design to loom points">
-                <li><button class="part"><b>A flat design</b> <span>The image model redraws the photo as a flat design, with smooth curves like this one.</span></button></li>
-                <li><button class="part"><b>A grid of points</b> <span>A woven carpet is a grid of points, and every point is exactly one yarn. Here is the top left corner, with the loom’s grid on top.</span></button></li>
-                <li><button class="part"><b>A plain resize</b> <span>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for.</span></button></li>
-                <li><button class="part"><b>One yarn per point</b> <span>Every point takes the nearest of the five yarns, and the in-between colours are gone.</span></button></li>
-            </ol>
-            <dl class="stats">
-                <div><dt>unit tests</dt><dd data-count>98</dd></div>
-                <div><dt>real Wilton carpet designs</dt><dd data-count>6</dd></div>
-            </dl>
+    <div class="knot-pin" id="knot-pin">
+        <div class="knot-tour">
+            <figure class="board">
+                <canvas id="knots" role="img" aria-label="A flat carpet design, then its top left corner on the loom’s grid of points"></canvas>
+                <figcaption id="knots-caption">A flat design</figcaption>
+            </figure>
+            <div>
+                <ol class="parts stacked" id="knot-parts" aria-label="From a design to loom points">
+                    <li><button class="part"><b>A flat design</b> <span>The image model redraws the photo as a flat design, with smooth curves like this one.</span></button></li>
+                    <li><button class="part"><b>A grid of points</b> <span>A woven carpet is a grid of points, and every point is exactly one yarn. Here is the top left corner, with the loom’s grid on top.</span></button></li>
+                    <li><button class="part"><b>A plain resize</b> <span>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for.</span></button></li>
+                    <li><button class="part"><b>One yarn per point</b> <span>Every point takes the nearest of the five yarns, and the in-between colours are gone.</span></button></li>
+                </ol>
+                <dl class="stats">
+                    <div><dt>unit tests</dt><dd data-count>98</dd></div>
+                    <div><dt>real Wilton carpet designs</dt><dd data-count>6</dd></div>
+                </dl>
+            </div>
         </div>
     </div>
 </section>

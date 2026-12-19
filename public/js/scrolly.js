@@ -78,7 +78,9 @@ export function words(element) {
     return list;
 }
 
-/** Counts a number up from zero once it is in view, keeping its separators and decimals. */
+/** Counts a number up from zero once all of it is in view, keeping its separators and decimals.
+    It waits for the whole number rather than for reveal(), whose margin leaves out the bottom of the screen:
+    a number pinned down there would otherwise stay at zero. */
 export function count(element) {
     const target = Number(element.textContent.replace(/,/g, ""));
     if (!Number.isFinite(target) || still()) return;
@@ -87,7 +89,9 @@ export function count(element) {
         element.textContent = value.toLocaleString("en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     };
     write(0);
-    element.addEventListener("seen", () => {
+    new IntersectionObserver(([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
         const start = performance.now();
         const step = (now) => {
             const t = clamp((now - start) / 1400);
@@ -95,6 +99,5 @@ export function count(element) {
             if (t < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
-    }, { once: true });
-    reveal(element);
+    }, { threshold: 1 }).observe(element);
 }

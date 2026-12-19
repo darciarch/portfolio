@@ -26,11 +26,20 @@ $("#save").addEventListener("click", () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 
-/* A thread along the bottom of the bar: how much of the page is behind you */
+/* A thread along the bottom of the bar: how much of the page is behind you.
+   The bar steps out of the way while you read on down the page, and comes back as soon as you scroll up. */
+const bar = $(".bar");
 const progress = document.createElement("span");
 progress.className = "progress";
-$(".bar").append(progress);
-track(document.body, (rect, height) => progress.style.setProperty("--progress", pinned(rect, height).toFixed(4)));
+bar.append(progress);
+let lastY = scrollY;
+track(document.body, (rect, height) => {
+    progress.style.setProperty("--progress", pinned(rect, height).toFixed(4));
+    const y = scrollY, moved = y - lastY;
+    if (y > 80 && Math.abs(moved) < 8) return; // the wobble of a touchpad decides nothing
+    lastY = y;
+    bar.classList.toggle("tucked", y > 80 && moved > 0 && $("#menu")?.hidden !== false);
+});
 
 /* Headlines rise word by word; cards and rows come in as they are reached */
 for (const heading of $$(".rise")) {
@@ -50,11 +59,10 @@ appear($$(".skills > div"));
 $$(".timeline").forEach((line) => appear([...line.children]));
 $$("[data-count]").forEach(count);
 
-/* Overview: the chapters fan out as they come up */
-const fan = $(".fan");
-if (moving) track(fan, (rect, height) => fan.style.setProperty("--s", ease(clamp((height - rect.top) / (height * .75))).toFixed(3)));
-drawDesign($("#fan-design"));
-const fanTraffic = new Traffic($("#fan-traffic"));
+/* Overview: a picture for each chapter */
+appear($$(".covers > li"));
+drawDesign($("#cover-design"));
+const coverTraffic = new Traffic($("#cover-traffic"));
 
 /* Markets: many possible futures for one strategy, and buying more the deeper prices fall.
    Both are drawings from a seeded random walk, not results. */
@@ -136,7 +144,8 @@ if (moving) {
     }
 }
 
-/* The parts under a picture: the one showing is lit, with a line along its top that fills while it lasts */
+/* The parts under a picture: the one showing is lit. Given how far along it is, the lines along their tops
+   fill up to that point; without it, only the line of the part showing is lit. */
 function partsOf(list, select) {
     const buttons = $$(".part", list);
     let current = -1;
@@ -149,56 +158,50 @@ function partsOf(list, select) {
                 current = index;
                 select?.(index, buttons[index]);
             }
-            buttons.forEach((button, j) => button.style.setProperty("--fill", j < index ? 1 : j > index ? 0 : clamp(fill).toFixed(3)));
+            buttons.forEach((button, j) => button.style.setProperty("--fill",
+                fill === undefined ? Number(j === index) : j < index ? 1 : j > index ? 0 : clamp(fill).toFixed(3)));
         }
     };
 }
 
-/* Parts that take turns by themselves while their picture is on screen, until the visitor picks one */
-function takeTurns(stage, parts, seconds) {
-    const total = seconds * parts.buttons.length;
-    let at = 0, before = 0, frame = 0, onScreen = false, picked = false;
-    const turn = (now) => {
-        at = (at + clamp((now - before) / 1000, 0, .1)) % total; // a frame can be stamped a little before run() asked for it
-        before = now;
-        const index = Math.floor(at / seconds);
-        parts.show(index, at / seconds - index);
-        frame = requestAnimationFrame(turn);
-    };
-    const run = () => {
-        cancelAnimationFrame(frame);
-        if (!onScreen || picked || !moving) return;
-        before = performance.now();
-        frame = requestAnimationFrame(turn);
-    };
-    parts.show(0, 0);
-    parts.buttons.forEach((button, i) => button.addEventListener("click", () => {
-        picked = true;
-        run();
-        parts.show(i, 1);
-    }));
-    new IntersectionObserver(([entry]) => {
-        onScreen = entry.isIntersecting;
-        run();
-    }, { threshold: .35 }).observe(stage);
-}
-
-/* 01: the shell tour plays through by itself while it is on screen, and each part lights up as the video reaches it */
+/* 01: the shell tour plays by itself while it is on screen. The bar along its bottom shows where it is, with a gap
+   where each part begins, and can be dragged to any second; the part playing is lit underneath. */
 const tour = $("#tour");
 const play = $("#play");
+const seek = $("#seek");
+const clock = $("#tour-time");
+const rail = $("#tour-track");
 const shellParts = partsOf($("#shell-parts"));
 const spans = shellParts.buttons.map((button) => [Number(button.dataset.from), Number(button.dataset.to)]);
-let wanted = moving, onScreen = false;
+let length = spans.at(-1)[1]; // until the video says how long it really is
+const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+const measure = () => {
+    if (tour.duration) length = tour.duration;
+    seek.max = length;
+    rail.replaceChildren(...spans.slice(1).map(([from]) => {
+        const gap = document.createElement("i");
+        gap.style.setProperty("--at", (from / length).toFixed(4));
+        return gap;
+    }));
+    follow();
+};
+let wanted = moving, onScreen = false, dragging = false;
 const resume = () => {
-    if (wanted && onScreen) tour.play().catch(() => { /* the browser refuses: the button is there */ });
+    if (wanted && onScreen && !dragging) tour.play().catch(() => { /* the browser refuses: the button is there */ });
     else tour.pause();
 };
 const follow = () => {
     const time = tour.currentTime;
     const found = spans.findIndex(([, to]) => time < to);
     const index = found < 0 ? spans.length - 1 : found;
-    const [from, to] = spans[index];
-    shellParts.show(index, (time - from) / (to - from));
+    shellParts.show(index);
+    rail.style.setProperty("--p", clamp(time / length).toFixed(4));
+    const said = `${minutes(time)} / ${minutes(length)}`;
+    if (clock.textContent !== said) {
+        clock.textContent = said;
+        seek.setAttribute("aria-valuetext", `${minutes(time)}, ${$("b", shellParts.buttons[index]).textContent}`);
+    }
+    if (!dragging) seek.value = time;
 };
 let watching = 0;
 const following = () => {
@@ -210,12 +213,40 @@ const showPlay = () => {
     play.setAttribute("aria-pressed", !tour.paused);
     $(".sr", play).textContent = tour.paused ? "Play the tour" : "Pause the tour";
 };
+const toggle = () => {
+    wanted = tour.paused;
+    if (wanted) tour.play().catch(() => {}); else tour.pause();
+};
 tour.addEventListener("play", () => { showPlay(); following(); });
 tour.addEventListener("pause", showPlay);
 tour.addEventListener("seeked", follow);
-play.addEventListener("click", () => {
-    wanted = tour.paused;
-    if (wanted) tour.play().catch(() => {}); else tour.pause();
+tour.addEventListener("loadedmetadata", measure);
+tour.addEventListener("click", toggle);
+play.addEventListener("click", toggle);
+
+// Dragging holds the video still and picks it up again on release, if it was meant to be playing
+seek.addEventListener("pointerdown", () => {
+    dragging = true;
+    tour.pause();
+    const release = () => {
+        removeEventListener("pointerup", release);
+        removeEventListener("pointercancel", release);
+        dragging = false;
+        resume();
+    };
+    addEventListener("pointerup", release);
+    addEventListener("pointercancel", release);
+});
+seek.addEventListener("input", () => {
+    tour.currentTime = Number(seek.value);
+    follow();
+});
+// The arrow keys jump five seconds, as in most players: the input's own step is far too fine for that
+seek.addEventListener("keydown", (event) => {
+    const by = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    tour.currentTime = clamp(tour.currentTime + by, 0, length);
 });
 shellParts.buttons.forEach((button, i) => button.addEventListener("click", () => {
     tour.currentTime = spans[i][0];
@@ -223,7 +254,7 @@ shellParts.buttons.forEach((button, i) => button.addEventListener("click", () =>
     resume();
     follow();
 }));
-shellParts.show(0, 0);
+measure();
 new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     resume();
@@ -343,17 +374,32 @@ const knotsTo = (target) => {
     };
     glide = requestAnimationFrame(step);
 };
-takeTurns($(".knot-tour"), partsOf($("#knot-parts"), (i) => {
+// Scrolling through the pinned stretch moves the tour on; clicking a part scrolls to where it begins
+const knotPin = $("#knot-pin");
+const knotParts = partsOf($("#knot-parts"), (i) => {
     knotsCaption.textContent = CAPTIONS[i];
     knotsTo(i);
-}), 4.5);
+});
+const knotSteps = knotParts.buttons.length;
+knotParts.show(0, 0);
+track(knotPin, (rect, height) => {
+    const at = pinned(rect, height) * knotSteps;
+    const index = Math.min(knotSteps - 1, Math.floor(at));
+    knotParts.show(index, at - index);
+});
+knotParts.buttons.forEach((button, i) => button.addEventListener("click", () => {
+    const top = knotPin.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top + (knotPin.offsetHeight - innerHeight) * (i + .02) / knotSteps });
+}));
 
-/* 03: the traffic simulation points at whatever the part is about */
+/* 03: the traffic simulation points at whichever part was picked last */
 const traffic = new Traffic($("#network"));
-takeTurns($("#traffic .board"), partsOf($("#traffic-parts"), (i, button) => {
+const trafficParts = partsOf($("#traffic-parts"), (i, button) => {
     traffic.focus = button.dataset.focus;
     traffic.draw();
-}), 5);
+});
+trafficParts.buttons.forEach((button, i) => button.addEventListener("click", () => trafficParts.show(i)));
+trafficParts.show(0);
 const addTraffic = (kind) => {
     traffic.add(kind);
     $("#add-car").disabled = $("#add-bike").disabled = traffic.vehicles.length >= 40;
@@ -423,7 +469,7 @@ document.addEventListener("dye", () => {
     fringe.dye();
     fringe.draw();
     traffic.draw();
-    fanTraffic.draw();
+    coverTraffic.draw();
     knotsShown = -1;
     paintKnots();
 });
@@ -446,6 +492,7 @@ try {
         const link = Object.assign(document.createElement("a"), { href: repo.url, textContent: repo.name });
         const about = Object.assign(document.createElement("p"), { textContent: repo.description || known.get(repo.name) || "" });
         const facts = Object.assign(document.createElement("p"), {
+            className: "meta",
             textContent: [repo.language, repo.stars && `${repo.stars} ${repo.stars === 1 ? "star" : "stars"}`, `updated ${ago(repo.pushed)}`]
                 .filter(Boolean).join(", ")
         });
