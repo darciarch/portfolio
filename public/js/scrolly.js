@@ -27,19 +27,6 @@ export function track(element, update) {
 /** How far a tall section has scrolled past its sticky child: 0 when it reaches the top, 1 when it leaves. */
 export const pinned = (rect, height) => clamp(-rect.top / Math.max(1, rect.height - height));
 
-/** Where a line across the screen stands among the steps, as a number: 1.5 is halfway from the second step to the third. */
-export function position(steps, line) {
-    const middles = steps.map((step) => {
-        const box = step.getBoundingClientRect();
-        return box.top + box.height / 2;
-    });
-    if (line <= middles[0]) return 0;
-    for (let i = 1; i < middles.length; i++) {
-        if (line < middles[i]) return i - 1 + (line - middles[i - 1]) / (middles[i] - middles[i - 1]);
-    }
-    return middles.length - 1;
-}
-
 function frame() {
     queued = false;
     const height = innerHeight;

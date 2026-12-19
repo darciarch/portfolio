@@ -34,6 +34,47 @@ const nav = make("nav", { ariaLabel: "Main" },
     make("a", { href: "/#repositories", className: "wide", textContent: "Repositories" }));
 document.querySelector(".bar .home").after(nav);
 
+/* Colours: every page takes its five yarns from one carpet, and the bar can dye it again */
+const DYES = [
+    { value: "madder", name: "Madder", a: "#9a1b38", b: "#45d0cf" },
+    { value: "indigo", name: "Indigo", a: "#1f2f86", b: "#ff7d6e" },
+    { value: "weld", name: "Weld", a: "#f4b928", b: "#a01038" },
+    { value: "cochineal", name: "Cochineal", a: "#f6b6c4", b: "#1b4fa8" }
+];
+const root = document.documentElement;
+const compact = matchMedia("(max-width: 640px)"); // only the current dye fits: each tap moves on to the next
+const swatches = DYES.map(({ value, name, a, b }) => {
+    const button = make("button", { type: "button", className: "dye", value, title: name }, make("span", { className: "sr", textContent: name }));
+    button.style.setProperty("--a", a);
+    button.style.setProperty("--b", b);
+    return button;
+});
+const dyes = make("div", { className: "dyes" }, ...swatches);
+dyes.setAttribute("role", "group");
+dyes.setAttribute("aria-label", "Colours of the site");
+const dyed = () => root.dataset.carpet || DYES[0].value;
+const markDye = () => swatches.forEach((button) => button.setAttribute("aria-pressed", button.value === dyed()));
+let dyeing;
+dyes.addEventListener("click", ({ target }) => {
+    let { value } = target.closest(".dye") ?? {};
+    if (!value) return;
+    if (compact.matches && value === dyed()) value = DYES[(DYES.findIndex((dye) => dye.value === value) + 1) % DYES.length].value;
+    root.dataset.carpet = value;
+    try { localStorage.setItem("carpet", value); } catch { /* not remembered, still applied */ }
+    root.classList.add("dyeing");
+    clearTimeout(dyeing);
+    dyeing = setTimeout(() => root.classList.remove("dyeing"), 700);
+    markDye();
+    if (compact.matches) swatches.find((button) => button.value === value).focus();
+    document.dispatchEvent(new CustomEvent("dye", { detail: value }));
+});
+markDye();
+const out = document.querySelector(".bar .out");
+const ends = make("div", { className: "ends" }, dyes);
+if (out) out.replaceWith(ends);
+else document.querySelector(".bar").append(ends);
+if (out) ends.append(out);
+
 const show = (open) => {
     menu.hidden = !open;
     opener.setAttribute("aria-expanded", open);
@@ -55,7 +96,10 @@ addEventListener("blur", () => show(false)); // a click into Raptor's frame only
 /* Project pages: the end of the carpet under the bar, and the neighbouring projects at the bottom */
 const edge = document.querySelector(".edge");
 if (edge) {
-    import("./loom.js").then(({ Edge }) => new Edge(edge));
+    import("./loom.js").then(({ Edge }) => {
+        const carpet = new Edge(edge);
+        document.addEventListener("dye", () => { carpet.dye(); carpet.draw(); });
+    });
 
     const neighbour = (step, label, className) => {
         const project = projects[(here + step + projects.length) % projects.length];

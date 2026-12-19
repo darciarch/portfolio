@@ -24,91 +24,56 @@
 </header>
 
 <main>
-<div class="opening">
-    <section class="hero" aria-labelledby="name">
-        <div class="loom-frame">
-            <canvas id="loom" role="img" aria-label="A carpet pattern with the name darciarch woven into the middle"></canvas>
-            <div class="dock" role="group" aria-label="Weave into the carpet">
-                <span class="dock-label">Draw on the carpet: every knot is mirrored</span>
-                <div class="yarns" role="group" aria-label="Yarn">
-                    <button class="yarn" style="--c:var(--field)" aria-label="Field colour" aria-pressed="false"></button>
-                    <button class="yarn" style="--c:var(--deep)" aria-label="Dark" aria-pressed="false"></button>
-                    <button class="yarn" style="--c:var(--light)" aria-label="Light" aria-pressed="false"></button>
-                    <button class="yarn" style="--c:var(--accent)" aria-label="Accent" aria-pressed="true"></button>
-                    <button class="yarn" style="--c:var(--second)" aria-label="Second accent" aria-pressed="false"></button>
-                </div>
-                <button class="tool" id="unpick" title="Unpick">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
-                    <span class="sr">Unpick</span>
-                </button>
-                <button class="tool" id="save" title="Save as loom file">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
-                    <span class="sr">Save as loom file</span>
-                </button>
-            </div>
+<h1 class="sr">Ali Emre Kundak (darciarch)</h1>
+<section class="hero" aria-label="The carpet">
+    <canvas id="loom" role="img" aria-label="A carpet pattern with the name darciarch woven into the middle"></canvas>
+    <div class="loom-tools" role="group" aria-label="Weave into the carpet">
+        <p>Draw on the carpet. Every knot you tie is mirrored.</p>
+        <div class="yarns" role="group" aria-label="Yarn">
+            <button class="yarn" style="--c:var(--field)" aria-label="Field colour" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--deep)" aria-label="Dark" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--light)" aria-label="Light" aria-pressed="false"></button>
+            <button class="yarn" style="--c:var(--accent)" aria-label="Accent" aria-pressed="true"></button>
+            <button class="yarn" style="--c:var(--second)" aria-label="Second accent" aria-pressed="false"></button>
         </div>
-        <div class="hero-copy">
-            <div>
-                <h1 id="name">
-                    <span class="eyebrow"><span>Ali Emre Kundak</span> <b>Computer engineering, RWTH Aachen</b></span>
-                    <span class="rise">From Linux desktops to carpet looms.</span>
-                </h1>
-                <ul class="checks">
-                    <li>Desktop tools for Linux</li>
-                    <li>Software for carpet weaving</li>
-                    <li>Simulations of traffic and markets</li>
-                </ul>
-            </div>
-            <div class="hero-side">
-                <p>Hi, I’m Ali Emre Kundak. I study computer engineering at RWTH Aachen University and spend much of my time building things. Every project on this page runs live in your browser.</p>
-                <div class="actions">
-                    <a class="button" href="#projects">See the projects</a>
-                    <a class="button pale" href="#cv">Read my CV</a>
-                </div>
-            </div>
-        </div>
-    </section>
+        <button class="tool" id="unpick">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+            Unpick
+        </button>
+        <button class="tool" id="save">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+            Save as loom file
+        </button>
+    </div>
+</section>
 
-    <section class="deck deep knotted" id="about" aria-labelledby="about-title">
-        <div class="deck-pin">
-            <div class="deck-head">
-                <h2 class="eyebrow" id="about-title"><span>About me</span> <b>Aachen, Germany</b></h2>
-                <p class="statement">I enjoy working with Linux, exploring how systems work under the hood, and developing software for everyday use.</p>
-            </div>
-            <ul class="deck-track">
-                <li class="card">
-                    <h3>Studying in Aachen</h3>
-                    <p>B.Sc. Computer Engineering at RWTH Aachen University, since October 2025.</p>
-                </li>
-                <li class="card">
-                    <h3>Carpets in Nairobi</h3>
-                    <p>I’ve spent some time working in the carpet industry in Nairobi, Kenya. That experience led me to start KnotVision.</p>
-                </li>
-                <li class="card">
-                    <h3>Markets on the side</h3>
-                    <p>I’m part of the portfolio management team at the Aachen Investment Club, and I test investment strategies with RaptorDCA.</p>
-                </li>
-                <li class="card">
-                    <h3>Linux every day</h3>
-                    <p>Arch Linux and Hyprland, with a desktop shell and a status bar I wrote myself.</p>
-                </li>
-                <li class="card">
-                    <h3>Three languages</h3>
-                    <p>Turkish (native), German (telc Deutsch C1 Hochschule) and English (C1, IELTS Academic 7.0).</p>
-                </li>
-                <li class="card">
-                    <h3>Some finished, some not</h3>
-                    <p>Here you’ll find a few things I’ve worked on, some finished, others still in progress.</p>
-                </li>
-            </ul>
+<section class="intro deep" id="about" aria-labelledby="about-title">
+    <h2 class="sr" id="about-title">About me</h2>
+    <div class="intro-text">
+        <p class="lead">Hi, I’m Ali Emre Kundak. I study computer engineering at RWTH Aachen University and spend much of my time building things.</p>
+        <p>I enjoy working with Linux, exploring how systems work under the hood, and developing software for everyday use.</p>
+        <p>I’ve also spent some time working in the carpet industry in Nairobi, Kenya. That experience led me to start KnotVision, a tool that converts carpet photographs into weaving files.</p>
+        <p>Outside of my studies, I’m part of the portfolio management team at the Aachen Investment Club. I also work on RaptorDCA, a personal project for testing investment strategies using historical market data.</p>
+        <p>Here you’ll find a few things I’ve worked on, some finished, others still in progress.</p>
+    </div>
+    <div class="intro-side">
+        <dl class="facts">
+            <div><dt>Studies</dt><dd>B.Sc. Computer Engineering, RWTH Aachen, since October 2025</dd></div>
+            <div><dt>Lives in</dt><dd>Aachen, Germany</dd></div>
+            <div><dt>Speaks</dt><dd>Turkish (native), German (telc Deutsch C1 Hochschule), English (C1, IELTS Academic 7.0)</dd></div>
+            <div><dt>Runs</dt><dd>Arch Linux and Hyprland, with a desktop shell and a status bar I wrote myself</dd></div>
+        </dl>
+        <div class="actions">
+            <a class="button" href="#projects">See the projects</a>
+            <a class="button pale" href="#cv">Read my CV</a>
         </div>
-    </section>
-</div>
+    </div>
+</section>
 
 <section class="overview light knotted" id="projects" aria-labelledby="projects-title">
     <div class="overview-copy">
         <p class="eyebrow"><span>Projects</span> <b>Four chapters</b></p>
-        <h2 class="rise" id="projects-title">Seven projects. Every one runs in your browser.</h2>
+        <h2 class="rise" id="projects-title">SEVEN PROJECTS. ALL LIVE IN YOUR BROWSER.</h2>
         <p>A desktop shell, a converter for carpet looms, a traffic simulation and a few tools for markets. Nothing here is a screenshot: open any of them and it runs in this tab.</p>
         <div class="actions">
             <a class="button" href="#shell">Start with the shell</a>
@@ -135,146 +100,100 @@
 </section>
 
 <section class="chapter knotted" id="shell" aria-labelledby="shell-title">
-    <header class="chapter-head">
-        <p class="eyebrow"><span>01</span> <b>Linux desktop</b></p>
-        <h2 class="rise" id="shell-title">One thin bar, and everything drops down from it.</h2>
-    </header>
-    <div class="scrolly" id="shell-story">
-        <div class="stage">
-            <figure class="screen">
-                <video id="tour" src="/video/shell-tour.mp4" poster="/img/shell-hero.webp" muted loop playsinline preload="metadata" aria-label="A 30 second tour of the desktop shell"></video>
-                <figcaption class="screen-bar">
-                    <button class="play" id="play" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M8 5v14l11-7z"/><path class="off" d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
-                        <span class="sr">Play the tour</span>
-                    </button>
-                    <ol class="ticks" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
-                </figcaption>
-            </figure>
+    <header class="chapter-head split">
+        <div>
+            <p class="eyebrow"><span>01</span> <b>Linux desktop</b></p>
+            <h2 class="rise" id="shell-title">One thin bar, and everything drops down from it.</h2>
         </div>
-        <ol class="steps">
-            <li class="step" data-from="0" data-to="4.6">
-                <h3>The bar</h3>
-                <p>A desktop shell for Hyprland, written in QML with Quickshell. It starts as one thin bar along the top of the screen.</p>
-            </li>
-            <li class="step" data-from="4.6" data-to="16.6">
-                <h3>Panels drop down</h3>
-                <p>The clock opens into a calendar with the weather. Screen time, every workspace at a glance, volume and brightness drop down from the bar as well.</p>
-            </li>
-            <li class="step" data-from="16.6" data-to="26.6">
-                <h3>And everything else</h3>
-                <p>Notifications, the media player with its equaliser, Wi-Fi, Bluetooth and power each open from their own place on the bar.</p>
-            </li>
-            <li class="step" data-from="26.6" data-to="30">
-                <h3>Colours from the wallpaper</h3>
-                <p>Pick a new wallpaper and the whole shell takes its colours from it. This site does the same with its carpet. Dye it again:</p>
-                <div class="dyes" role="group" aria-label="Dye">
-                    <button class="dye" value="madder" aria-pressed="true"><i style="--a:#9a1b38;--b:#45d0cf"></i>Madder</button>
-                    <button class="dye" value="indigo" aria-pressed="false"><i style="--a:#1f2f86;--b:#ff7d6e"></i>Indigo</button>
-                    <button class="dye" value="weld" aria-pressed="false"><i style="--a:#f4b928;--b:#a01038"></i>Weld</button>
-                    <button class="dye" value="cochineal" aria-pressed="false"><i style="--a:#f6b6c4;--b:#1b4fa8"></i>Cochineal</button>
-                </div>
-            </li>
-            <li class="step" data-from="0" data-to="30">
-                <h3>One script installs it</h3>
-                <p>On Arch, Fedora, Debian, Ubuntu, openSUSE and NixOS.</p>
-                <div class="actions">
-                    <a class="button" href="/live/shell/">Try the shell</a>
-                    <a class="button pale" href="https://github.com/darciarch/darciarch-quickshell-dotfiles">Source</a>
-                </div>
-            </li>
+        <div class="chapter-side">
+            <p>A desktop shell for Hyprland, written in QML with Quickshell. One script installs it on Arch, Fedora, Debian, Ubuntu, openSUSE and NixOS.</p>
+            <div class="actions">
+                <a class="button" href="/live/shell/">Try the shell</a>
+                <a href="https://github.com/darciarch/darciarch-quickshell-dotfiles">Source</a>
+            </div>
+        </div>
+    </header>
+    <div class="tour">
+        <figure class="screen grow">
+            <video id="tour" src="/video/shell-tour.mp4" poster="/img/shell-hero.webp" muted loop playsinline preload="metadata" aria-label="A 30 second tour of the desktop shell"></video>
+            <button class="play" id="play" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M8 5v14l11-7z"/><path class="off" d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
+                <span class="sr">Play the tour</span>
+            </button>
+        </figure>
+        <ol class="parts" id="shell-parts" aria-label="Parts of the tour">
+            <li><button class="part" data-from="0" data-to="4.6"><b>The bar</b> <span>It starts as one thin bar along the top of the screen.</span></button></li>
+            <li><button class="part" data-from="4.6" data-to="16.6"><b>Panels drop down</b> <span>The clock opens into a calendar with the weather. Screen time, every workspace at a glance, volume and brightness drop down from the bar as well.</span></button></li>
+            <li><button class="part" data-from="16.6" data-to="26.6"><b>And everything else</b> <span>Notifications, the media player with its equaliser, Wi-Fi, Bluetooth and power each open from their own place on the bar.</span></button></li>
+            <li><button class="part" data-from="26.6" data-to="30"><b>Colours from the wallpaper</b> <span>A new wallpaper, and the whole shell takes its colours from it. This page does the same: pick a carpet in the bar at the top.</span></button></li>
         </ol>
     </div>
 </section>
 
 <section class="chapter deep knotted" id="knotvision" aria-labelledby="knotvision-title">
-    <header class="chapter-head">
-        <p class="eyebrow"><span>02</span> <b>Carpet weaving</b></p>
-        <h2 class="rise" id="knotvision-title">From a photo of a carpet to a file the loom can weave.</h2>
-    </header>
-    <div class="scrolly flip" id="knot-story">
-        <div class="stage">
-            <figure class="board">
-                <canvas id="knots" role="img" aria-label="A flat carpet design, then its top left corner on the loom’s grid of points"></canvas>
-                <figcaption id="knots-caption">A flat design</figcaption>
-            </figure>
+    <header class="chapter-head split">
+        <div>
+            <p class="eyebrow"><span>02</span> <b>Carpet weaving</b></p>
+            <h2 class="rise" id="knotvision-title">From a photo of a carpet to a file the loom can weave.</h2>
         </div>
-        <ol class="steps quiet">
-            <li class="step">
-                <h3>A flat design</h3>
-                <p>KnotVision has an image model redraw a customer’s photo as a flat design, with smooth curves like this one.</p>
-            </li>
-            <li class="step">
-                <h3>A grid of points</h3>
-                <p>A woven carpet is a grid of points, and every point is exactly one yarn. Here is the top left corner, with the loom’s grid on top.</p>
-            </li>
-            <li class="step">
-                <h3>A plain resize</h3>
-                <p>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for.</p>
-            </li>
-            <li class="step">
-                <h3>One yarn per point</h3>
-                <p>Here every point takes the nearest of the five yarns, and the in-between colours are gone. KnotVision goes further: no stray knots, and thin lines that stay one point wide.</p>
-            </li>
-            <li class="step">
-                <h3>Checked, knot by knot</h3>
-                <dl class="stats">
-                    <div><dt>unit tests</dt><dd data-count>98</dd></div>
-                    <div><dt>real Wilton carpet designs</dt><dd data-count>6</dd></div>
-                </dl>
-                <div class="actions">
-                    <a class="button" href="/live/knotvision/">Convert a design</a>
-                    <a class="button pale" href="https://github.com/darciarch/KnotVision_v3">Source</a>
-                </div>
-            </li>
-        </ol>
+        <div class="chapter-side">
+            <p>KnotVision has an image model redraw a customer’s photo as a flat design, then maps it onto the loom’s grid: no in-between colours, no stray knots, and thin lines that stay one point wide.</p>
+            <div class="actions">
+                <a class="button" href="/live/knotvision/">Convert a design</a>
+                <a href="https://github.com/darciarch/KnotVision_v3">Source</a>
+            </div>
+        </div>
+    </header>
+    <div class="knot-tour">
+        <figure class="board">
+            <canvas id="knots" role="img" aria-label="A flat carpet design, then its top left corner on the loom’s grid of points"></canvas>
+            <figcaption id="knots-caption">A flat design</figcaption>
+        </figure>
+        <div>
+            <ol class="parts stacked" id="knot-parts" aria-label="From a design to loom points">
+                <li><button class="part"><b>A flat design</b> <span>The image model redraws the photo as a flat design, with smooth curves like this one.</span></button></li>
+                <li><button class="part"><b>A grid of points</b> <span>A woven carpet is a grid of points, and every point is exactly one yarn. Here is the top left corner, with the loom’s grid on top.</span></button></li>
+                <li><button class="part"><b>A plain resize</b> <span>Shrink the design onto that grid and every edge gets mixed colours: knots the loom has no yarn for.</span></button></li>
+                <li><button class="part"><b>One yarn per point</b> <span>Every point takes the nearest of the five yarns, and the in-between colours are gone.</span></button></li>
+            </ol>
+            <dl class="stats">
+                <div><dt>unit tests</dt><dd data-count>98</dd></div>
+                <div><dt>real Wilton carpet designs</dt><dd data-count>6</dd></div>
+            </dl>
+        </div>
     </div>
 </section>
 
 <section class="chapter light knotted" id="traffic" aria-labelledby="traffic-title">
-    <header class="chapter-head">
-        <p class="eyebrow"><span>03</span> <b>Simulation</b></p>
-        <h2 class="rise" id="traffic-title">Two cars, a bike and one fuel station.</h2>
-    </header>
-    <div class="scrolly" id="traffic-story">
-        <div class="stage">
-            <figure class="board">
-                <canvas id="network" role="img" aria-label="Road network with moving vehicles"></canvas>
-            </figure>
+    <header class="chapter-head split">
+        <div>
+            <p class="eyebrow"><span>03</span> <b>Simulation</b></p>
+            <h2 class="rise" id="traffic-title">Two cars, a bike and one fuel station.</h2>
         </div>
-        <ol class="steps">
-            <li class="step">
-                <h3>Objects on roads</h3>
-                <p>An object-oriented traffic simulation in C++17. This is the road network from the repository, ported to the browser.</p>
-            </li>
-            <li class="step" data-focus="roads">
-                <h3>Speed limits</h3>
-                <p>Town roads allow 50 km/h and the country road 100. On the motorway there is no limit at all.</p>
-            </li>
-            <li class="step" data-focus="junctions">
-                <h3>A random road at every junction</h3>
-                <p>Vehicles pick a new road at every junction, but never the one they came from, unless there is no other.</p>
-            </li>
-            <li class="step" data-focus="station">
-                <h3>One fuel station</h3>
-                <p>Cars fill up whenever they pass it, until its 1,000 litres run out. A car with an empty tank stops where it is.</p>
-            </li>
-            <li class="step" data-focus="bike">
-                <h3>The bike gets tired</h3>
-                <p>It gets a tenth slower every 20 km, though never below 12 km/h.</p>
-            </li>
-            <li class="step">
-                <h3>Your turn</h3>
-                <p>Send more traffic in and watch the station run dry.</p>
-                <div class="actions">
-                    <button class="button" id="add-car">Add a car</button>
-                    <button class="button" id="add-bike">Add a bike</button>
-                </div>
-                <div class="actions">
-                    <a class="button pale" href="/live/traffic/">Open the full simulation</a>
-                    <a href="https://github.com/darciarch/traffic-simulation">Source</a>
-                </div>
-            </li>
+        <div class="chapter-side">
+            <p>An object-oriented traffic simulation in C++17. This is the road network from the repository, ported to the browser.</p>
+            <div class="actions">
+                <a class="button" href="/live/traffic/">Open the full simulation</a>
+                <a href="https://github.com/darciarch/traffic-simulation">Source</a>
+            </div>
+        </div>
+    </header>
+    <div class="tour sim">
+        <figure class="board grow">
+            <canvas id="network" role="img" aria-label="Road network with moving vehicles"></canvas>
+            <figcaption>
+                <span>Send more traffic in and watch the station run dry.</span>
+                <span class="actions">
+                    <button class="button quiet" id="add-car">Add a car</button>
+                    <button class="button quiet" id="add-bike">Add a bike</button>
+                </span>
+            </figcaption>
+        </figure>
+        <ol class="parts" id="traffic-parts" aria-label="What the simulation shows">
+            <li><button class="part" data-focus="roads"><b>Speed limits</b> <span>Town roads allow 50 km/h and the country road 100. On the motorway there is no limit at all.</span></button></li>
+            <li><button class="part" data-focus="junctions"><b>A random road at every junction</b> <span>Vehicles pick a new road at every junction, but never the one they came from, unless there is no other.</span></button></li>
+            <li><button class="part" data-focus="station"><b>One fuel station</b> <span>Cars fill up whenever they pass it, until its 1,000 litres run out. A car with an empty tank stops where it is.</span></button></li>
+            <li><button class="part" data-focus="bike"><b>The bike gets tired</b> <span>It gets a tenth slower every 20 km, though never below 12 km/h.</span></button></li>
         </ol>
     </div>
 </section>

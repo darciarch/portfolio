@@ -82,6 +82,17 @@ a:hover { text-decoration-thickness: 2px; }
 .menu a:focus-visible { outline-offset: -3px; }
 .bar .out { justify-self: end; font-size: 15px; padding: 10px 0; }
 
+/* The colours of the site, in the bar on every page */
+.bar .ends { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.dyes { display: flex; gap: 7px; padding: 5px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.dye {
+    width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3);
+    transition: scale .15s, box-shadow .2s;
+}
+.dye:hover { scale: 1.12; }
+.dye[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+
 /* Buttons */
 .button {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px;
@@ -103,11 +114,19 @@ a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 1000px) {
     .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 900px) {
+    .bar nav > .wide { display: none; }
+}
+@media (max-width: 640px) {
+    .bar .ends { gap: 8px; }
+    .dyes { padding: 0; background: none; }
+    .dye { width: 26px; height: 26px; }
+    .dye:not([aria-pressed="true"]) { display: none; }
+}
 @media (max-width: 560px) {
     .bar { grid-template-columns: auto 1fr auto; gap: 6px; }
     .bar nav { justify-self: end; gap: 0; }
     .bar nav > a, .opener { padding: 0 10px; font-size: 15px; }
-    .bar nav > .wide { display: none; }
     .menu { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 4px 16px; }
     .menu a { padding: 10px 12px; }
 }

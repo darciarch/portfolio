@@ -1,14 +1,13 @@
 import { Loom, Edge } from "./loom.js";
 import { Traffic } from "./traffic-sim.js";
 import { drawDesign, SAMPLE_YARNS } from "./design.js";
-import { track, pinned, position, clamp, ease, still, reveal, words, count } from "./scrolly.js";
+import { track, pinned, clamp, ease, still, reveal, words, count } from "./scrolly.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const root = document.documentElement;
 const moving = !still();
 root.classList.toggle("moving", moving);
-const narrow = matchMedia("(max-width: 860px)");
 const yarn = (name) => getComputedStyle(root).getPropertyValue(`--${name}`).trim();
 
 /* The carpet, and weaving into it */
@@ -50,42 +49,6 @@ appear($$(".tile"));
 appear($$(".skills > div"));
 $$(".timeline").forEach((line) => appear([...line.children]));
 $$("[data-count]").forEach(count);
-
-/* Opening: the carpet sinks back while the about section slides over it */
-const hero = $(".hero");
-if (moving) track(hero, (rect, height) => hero.style.setProperty("--p", clamp(scrollY / height).toFixed(4)));
-
-/* About: the statement lights up as it is read, then the cards fly past */
-const deck = $(".deck");
-const deckTrack = $(".deck-track");
-const cards = [...deckTrack.children];
-const statement = $(".statement");
-const statementWords = moving ? words(statement) : [];
-const deckRoute = { from: 0, travel: 0, centres: [] };
-const measureDeck = () => {
-    if (!moving) return;
-    const gutter = parseFloat(getComputedStyle($(".deck-head")).paddingLeft);
-    deckRoute.from = innerWidth;
-    deckRoute.travel = innerWidth + deckTrack.scrollWidth - (innerWidth - gutter);
-    deckRoute.centres = cards.map((card) => card.offsetLeft - deckTrack.offsetLeft + card.offsetWidth / 2);
-    deck.style.setProperty("--deck-height", `${Math.round(innerHeight * 1.45 + deckRoute.travel * 1.1)}px`);
-};
-measureDeck();
-addEventListener("resize", measureDeck);
-document.fonts.ready.then(measureDeck);
-if (moving) {
-    track(deck, (rect, height) => {
-        const past = -rect.top;
-        statement.style.setProperty("--lit", (clamp((past + height * .5) / (height * .9)) * (statementWords.length + 3)).toFixed(2));
-        const x = deckRoute.from - clamp((past - height * .3) / (deckRoute.travel * 1.1)) * deckRoute.travel;
-        deckTrack.style.setProperty("--x", `${x.toFixed(1)}px`);
-        cards.forEach((card, i) => {
-            const off = (x + deckRoute.centres[i] - innerWidth / 2) / innerWidth;
-            card.style.setProperty("--r", `${(off * 13).toFixed(2)}deg`);
-            card.style.setProperty("--y", `${(off * off * 130).toFixed(1)}px`);
-        });
-    });
-}
 
 /* Overview: the chapters fan out as they come up */
 const fan = $(".fan");
@@ -166,67 +129,105 @@ addEventListener("resize", () => {
     sketched = setTimeout(sketch, 200);
 });
 
-/* Every chapter: the step nearest the middle of the screen is the one the stage shows */
-function story(section, { change, move } = {}) {
-    const steps = $$(".step", section);
-    let current = -1;
-    const select = (index) => {
-        if (index === current) return;
-        steps[current]?.classList.remove("active");
-        current = index;
-        steps[current].classList.add("active");
-        change?.(current, steps[current]);
-    };
-    select(0);
-    track(section, (rect, height) => {
-        const at = position(steps, height * (narrow.matches ? .72 : .55));
-        select(Math.round(at));
-        move?.(moving ? at : Math.round(at));
-    });
+/* Every chapter: the picture grows into place as it comes up the screen */
+if (moving) {
+    for (const figure of $$(".grow")) {
+        track(figure, (rect, height) => figure.style.setProperty("--g", ease(clamp((height - rect.top) / (height * .7))).toFixed(3)));
+    }
 }
 
-/* 01: the shell tour jumps to the part each step talks about, and loops it */
+/* The parts under a picture: the one showing is lit, with a line along its top that fills while it lasts */
+function partsOf(list, select) {
+    const buttons = $$(".part", list);
+    let current = -1;
+    return {
+        buttons,
+        show(index, fill) {
+            if (index !== current) {
+                buttons[current]?.removeAttribute("aria-current");
+                buttons[index].setAttribute("aria-current", "step");
+                current = index;
+                select?.(index, buttons[index]);
+            }
+            buttons.forEach((button, j) => button.style.setProperty("--fill", j < index ? 1 : j > index ? 0 : clamp(fill).toFixed(3)));
+        }
+    };
+}
+
+/* Parts that take turns by themselves while their picture is on screen, until the visitor picks one */
+function takeTurns(stage, parts, seconds) {
+    const total = seconds * parts.buttons.length;
+    let at = 0, before = 0, frame = 0, onScreen = false, picked = false;
+    const turn = (now) => {
+        at = (at + clamp((now - before) / 1000, 0, .1)) % total; // a frame can be stamped a little before run() asked for it
+        before = now;
+        const index = Math.floor(at / seconds);
+        parts.show(index, at / seconds - index);
+        frame = requestAnimationFrame(turn);
+    };
+    const run = () => {
+        cancelAnimationFrame(frame);
+        if (!onScreen || picked || !moving) return;
+        before = performance.now();
+        frame = requestAnimationFrame(turn);
+    };
+    parts.show(0, 0);
+    parts.buttons.forEach((button, i) => button.addEventListener("click", () => {
+        picked = true;
+        run();
+        parts.show(i, 1);
+    }));
+    new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        run();
+    }, { threshold: .35 }).observe(stage);
+}
+
+/* 01: the shell tour plays through by itself while it is on screen, and each part lights up as the video reaches it */
 const tour = $("#tour");
 const play = $("#play");
-const ticks = $$(".ticks li");
-let segment = [0, 30], tick = 0, wanted = moving, onScreen = false;
+const shellParts = partsOf($("#shell-parts"));
+const spans = shellParts.buttons.map((button) => [Number(button.dataset.from), Number(button.dataset.to)]);
+let wanted = moving, onScreen = false;
 const resume = () => {
     if (wanted && onScreen) tour.play().catch(() => { /* the browser refuses: the button is there */ });
     else tour.pause();
 };
-const watch = () => {
-    if (tour.paused) return;
-    const [from, to] = segment;
-    if (tour.currentTime >= to - .08 || tour.currentTime < from - .25) tour.currentTime = from;
-    ticks[tick]?.style.setProperty("--fill", clamp((tour.currentTime - from) / (to - from)).toFixed(3));
-    requestAnimationFrame(watch);
+const follow = () => {
+    const time = tour.currentTime;
+    const found = spans.findIndex(([, to]) => time < to);
+    const index = found < 0 ? spans.length - 1 : found;
+    const [from, to] = spans[index];
+    shellParts.show(index, (time - from) / (to - from));
+};
+let watching = 0;
+const following = () => {
+    cancelAnimationFrame(watching);
+    follow();
+    if (!tour.paused) watching = requestAnimationFrame(following);
 };
 const showPlay = () => {
     play.setAttribute("aria-pressed", !tour.paused);
     $(".sr", play).textContent = tour.paused ? "Play the tour" : "Pause the tour";
 };
-tour.addEventListener("play", () => { showPlay(); watch(); });
+tour.addEventListener("play", () => { showPlay(); following(); });
 tour.addEventListener("pause", showPlay);
+tour.addEventListener("seeked", follow);
 play.addEventListener("click", () => {
     wanted = tour.paused;
     if (wanted) tour.play().catch(() => {}); else tour.pause();
 });
+shellParts.buttons.forEach((button, i) => button.addEventListener("click", () => {
+    tour.currentTime = spans[i][0];
+    wanted = true;
+    resume();
+    follow();
+}));
+shellParts.show(0, 0);
 new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     resume();
-}, { threshold: .25 }).observe(tour);
-story($("#shell-story"), {
-    change(i, step) {
-        segment = [Number(step.dataset.from), Number(step.dataset.to)];
-        tick = i;
-        ticks.forEach((other, j) => {
-            other.classList.toggle("done", j < i);
-            other.style.setProperty("--fill", 0);
-        });
-        if (Math.abs(tour.currentTime - segment[0]) > .3) tour.currentTime = segment[0];
-        resume();
-    }
-});
+}, { threshold: .35 }).observe(tour);
 
 /* 02: KnotVision. The design zooms into its corner, the loom's grid appears,
    a plain resize mixes the colours, then the points are rewoven with one yarn each. */
@@ -258,7 +259,6 @@ const CAPTIONS = [
     "A flat design",
     "Top left corner, 60 × 60 points",
     "A plain resize: mixed colours",
-    "One yarn per point",
     "One yarn per point"
 ];
 let knotsAt = 0, knotsShown = -1, knotsSize = 0;
@@ -323,19 +323,37 @@ function paintKnots() {
     pen.globalAlpha = 1;
 }
 new ResizeObserver(paintKnots).observe(knots);
-story($("#knot-story"), {
-    change(i) { knotsCaption.textContent = CAPTIONS[i]; },
-    move(at) { knotsAt = at; paintKnots(); }
-});
 
-/* 03: the traffic simulation points at whatever the step is about */
-const traffic = new Traffic($("#network"));
-story($("#traffic-story"), {
-    change(i, step) {
-        traffic.focus = step.dataset.focus || null;
-        traffic.draw();
+// Each part glides the drawing from where it is to its own stage: forwards, or rewinding to the start
+let glide = 0;
+const knotsTo = (target) => {
+    cancelAnimationFrame(glide);
+    if (!moving) {
+        knotsAt = target;
+        paintKnots();
+        return;
     }
-});
+    const from = knotsAt, start = performance.now();
+    const length = 900 + 450 * Math.abs(target - from);
+    const step = (now) => {
+        const t = clamp((now - start) / length);
+        knotsAt = from + (target - from) * ease(t);
+        paintKnots();
+        if (t < 1) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+};
+takeTurns($(".knot-tour"), partsOf($("#knot-parts"), (i) => {
+    knotsCaption.textContent = CAPTIONS[i];
+    knotsTo(i);
+}), 4.5);
+
+/* 03: the traffic simulation points at whatever the part is about */
+const traffic = new Traffic($("#network"));
+takeTurns($("#traffic .board"), partsOf($("#traffic-parts"), (i, button) => {
+    traffic.focus = button.dataset.focus;
+    traffic.draw();
+}), 5);
 const addTraffic = (kind) => {
     traffic.add(kind);
     $("#add-car").disabled = $("#add-bike").disabled = traffic.vehicles.length >= 40;
@@ -398,18 +416,8 @@ for (const timeline of $$(".timeline")) {
 /* The end of the carpet hangs at the bottom of the page */
 const fringe = new Edge($(".fringe"));
 
-/* Dyes: the whole page takes its colours from the carpet */
-const dyes = $$(".dye");
-const markDye = () => dyes.forEach((button) =>
-    button.setAttribute("aria-pressed", button.value === (root.dataset.carpet || "madder")));
-let dyeing;
-dyes.forEach((button) => button.addEventListener("click", () => {
-    root.dataset.carpet = button.value;
-    try { localStorage.setItem("carpet", button.value); } catch { /* not remembered, still applied */ }
-    root.classList.add("dyeing");
-    clearTimeout(dyeing);
-    dyeing = setTimeout(() => root.classList.remove("dyeing"), 700);
-    markDye();
+/* A new dye from the bar: repaint everything this page draws itself */
+document.addEventListener("dye", () => {
     loom.dye();
     loom.weave();
     fringe.dye();
@@ -418,8 +426,7 @@ dyes.forEach((button) => button.addEventListener("click", () => {
     fanTraffic.draw();
     knotsShown = -1;
     paintKnots();
-}));
-markDye();
+});
 
 /* Repositories, live from GitHub; the list in the page is the fallback */
 const list = $("#repos");
