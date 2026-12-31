@@ -20,6 +20,10 @@ RUN cp /patch/softwareclip.* /src/src/widgets/ && cat /patch/*.patch | patch -d 
 RUN cmake -S /src -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDISTRIBUTOR=portfolio -DCRASH_HANDLER=OFF \
     -DUSE_JEMALLOC=OFF -DX11=OFF -DSCREENCOPY=OFF -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_QML_PREFIX=lib/qt6/qml
 RUN cmake --build /build && DESTDIR=/out cmake --install /build && strip /out/usr/bin/quickshell
+# Added to what is already compiled, so that a change in it only compiles the files it touches
+COPY quickshell-less-work.patch /patch/
+RUN patch -d /src -p1 < /patch/quickshell-less-work.patch && cmake --build /build -j 4 \
+    && DESTDIR=/out cmake --install /build && strip /out/usr/bin/quickshell
 
 # sway, with the parts of Hyprland the shell and Waybar need
 FROM tools AS sway
@@ -31,7 +35,7 @@ COPY sway/ /patch/
 RUN cp /patch/hyprland.[ch] /src/sway/ && cp /patch/*.xml /src/protocols/ && patch -d /src -p1 < /patch/hyprland.patch
 RUN cd /src && meson setup /build --prefix=/usr --sysconfdir=/etc --buildtype=release -Dwerror=false -Dman-pages=disabled \
     -Dtray=disabled -Dswaybar=false -Dswaynag=false -Ddefault-wallpaper=false -Dbash-completions=false \
-    -Dzsh-completions=false -Dfish-completions=false && meson compile -C /build
+    -Dzsh-completions=false -Dfish-completions=false && meson compile -C /build -j 4
 RUN DESTDIR=/out meson install -C /build --no-rebuild && strip /out/usr/bin/sway* \
     && cc -O2 -s -o /out/usr/bin/hyprctl /patch/hyprctl.c \
     && install -D -m644 /patch/hyprland.lua /out/usr/share/sway/hyprland.lua

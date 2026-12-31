@@ -1,6 +1,7 @@
 import "./pages.js"; // before anything on the page asks for a frame to draw in
 import { projects } from "./projects.js";
 import { track, pinned } from "./scrolly.js";
+import { choose, language, translate } from "./lang.js";
 
 const make = (tag, props = {}, ...children) => {
     const element = Object.assign(document.createElement(tag), props);
@@ -129,8 +130,24 @@ dyes.addEventListener("click", ({ target }) => {
 // Pages that are open out of sight, and other tabs, take on the colours chosen in this one
 addEventListener("storage", ({ key, newValue }) => { if (key === "carpet" && newValue) wear(newValue); });
 markDye();
+
+/* Languages: the one the page is in is lit. A small screen has room for one button, which is the other language. */
+const tongues = [["de", "Deutsch"], ["en", "English"]].map(([value, name]) => {
+    const button = make("button", { type: "button", className: "tongue", value, lang: value, title: name, ariaLabel: name, textContent: value.toUpperCase() });
+    button.addEventListener("click", () => {
+        choose(value);
+        if (compact.matches) tongues.find((other) => other !== button).focus(); // this one has just made way for it
+    });
+    return button;
+});
+const languages = make("div", { className: "tongues", ariaLabel: "Language" }, ...tongues);
+languages.setAttribute("role", "group");
+const markLanguage = () => tongues.forEach((button) => button.setAttribute("aria-pressed", button.value === language()));
+document.addEventListener("language", markLanguage);
+markLanguage();
+
 const out = document.querySelector(".bar .out");
-const ends = make("div", { className: "ends" }, dyes);
+const ends = make("div", { className: "ends" }, languages, dyes);
 if (out) out.replaceWith(ends);
 else document.querySelector(".bar").append(ends);
 if (out) ends.append(out);
@@ -161,6 +178,7 @@ addEventListener("blur", () => show(null)); // a click into Raptor's frame only 
 const bar = document.querySelector(".bar");
 const thread = make("span", { className: "read" });
 bar.append(thread);
+translate(bar); // everything above is written in English
 const TUCK_AFTER = .6; // of the screen's height, scrolled down in one go
 let lastY = scrollY, downFrom = scrollY, nudged = false;
 /** Says that the page is about to move itself, which is no reason to show or hide the bar. */
@@ -200,13 +218,15 @@ if (edge) {
     };
     // It lies on the same surface as the page above it
     const surface = document.querySelector(".project").classList.contains("light") ? "light" : "deep";
-    document.body.append(make("footer", { className: `ending ${surface}` },
+    const ending = make("footer", { className: `ending ${surface}` },
         make("nav", { ariaLabel: "More projects" },
             neighbour(-1, "Previous", "back"),
             make("a", { href: "/home#projects", className: "all" },
                 make("i", { ariaHidden: "true" }),
                 make("span", { textContent: "All projects" })),
-            neighbour(1, "Next", "on"))));
+            neighbour(1, "Next", "on")));
+    translate(ending);
+    document.body.append(ending);
 }
 
 /* Raptor is the one project with a long download: resting on a link to it already starts that */

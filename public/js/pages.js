@@ -3,6 +3,7 @@
 // keep in projects.js only goes out of sight when the visitor leaves it, so coming back to it takes no time; any other
 // frame is taken away. In a browser without the Navigation API every link simply loads its page, as links do.
 import { projects } from "./projects.js";
+import { title } from "./lang.js";
 
 const address = ({ slug }) => `/live/${slug}/`;
 const PAGES = new Set(["/home", ...projects.map(address)]);
@@ -35,12 +36,12 @@ function inFrame() {
     });
     // By then every script of the page has run, so it has its full height
     document.addEventListener("DOMContentLoaded", () => frame.dispatchEvent(new Event("ready")));
+    document.addEventListener("language", () => frame.dispatchEvent(new Event("retitled")));
 }
 
 /* The page the visit began with */
 function underneath() {
     const own = location.pathname;
-    const ownTitle = document.title;
     const frames = new Map(); // path -> frame
     const scrolled = new Map(); // history entry -> how far down its page was
     let shown = null; // the frame on screen, or null for this page itself
@@ -48,6 +49,9 @@ function underneath() {
     // A page that could not be loaded has no document to look into
     const within = (some) => some ? some.contentDocument?.defaultView : window;
     const remember = () => { if (shown) scrolled.set(entry, within(shown)?.scrollY); };
+    // The tab has the title of the page on screen, which is another one in another language
+    const entitle = () => { document.title = (shown && within(shown)?.document.title) || title(); };
+    document.addEventListener("language", entitle);
 
     /* While it is covered, this page rests like one in a background tab: it draws nothing, and says it is hidden */
     let covered = false;
@@ -96,7 +100,7 @@ function underneath() {
         }
         if (next !== before) (next?.contentWindow ?? window).focus();
         const page = within(next);
-        document.title = next && page ? page.document.title : ownTitle;
+        entitle();
         if (!page) return;
 
         const part = url.hash && page.document.getElementById(decodeURIComponent(url.hash.slice(1)));
@@ -138,6 +142,10 @@ function underneath() {
         };
         added.addEventListener("ready", ready);
         added.addEventListener("load", ready);
+        added.addEventListener("retitled", () => {
+            added.title = within(added).document.title;
+            entitle();
+        });
         added.addEventListener("go", ({ detail }) => go(new URL(detail)));
         document.documentElement.append(added);
     }

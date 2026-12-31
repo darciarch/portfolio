@@ -1,6 +1,8 @@
 // A small line chart: one axis, a crosshair that reads out every series, and a legend
 // when there is more than one line.
 
+import { language } from "./lang.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 const make = (name, attributes = {}, text) => {
     const element = document.createElementNS(SVG, name);
@@ -102,7 +104,7 @@ export function lineChart(figure, { title, dates, series, format, height = 300, 
             dot.setAttribute("cy", y(series[n].values[i]));
             dot.setAttribute("visibility", "visible");
         });
-        tip.replaceChildren(new Date(times[i]).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+        tip.replaceChildren(new Date(times[i]).toLocaleDateString(language(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
         for (const { name, values } of series) {
             const value = document.createElement("b");
             value.textContent = format(values[i]);

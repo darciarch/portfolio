@@ -1,0 +1,6 @@
+#!/bin/sh
+# Waybar's script for Super+A brings the bar back with "setsid -f", and Alpine's setsid does not know the -f, which
+# lets a program go on by itself.
+[ "$1" = -f ] || exec /usr/bin/setsid "$@"
+shift
+/usr/bin/setsid "$@" &

@@ -333,7 +333,8 @@ static void reply_to(int fd, const char *request) {
 	char *said = NULL;
 	const char *reply;
 	if (obj) {
-		reply = json_object_to_json_string_ext(obj, JSON_C_TO_STRING_PRETTY | JSON_C_TO_STRING_NOSLASHESCAPE);
+		// Without the line breaks and indents of Hyprland, because Waybar reads a dozen of these for every change
+		reply = json_object_to_json_string_ext(obj, JSON_C_TO_STRING_PLAIN | JSON_C_TO_STRING_NOSLASHESCAPE);
 	} else if (strncmp(request, "dispatch ", 9) == 0 || strncmp(request, "hyprpaper ", 10) == 0) {
 		reply = said = run_lua(request);
 	} else {

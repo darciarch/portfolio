@@ -2,7 +2,8 @@
 import { PYODIDE, fetchKept, isKept, markKept, forgetKept } from "./pyodide.js";
 
 let python;
-const progress = (text) => postMessage({ progress: text });
+// The page translates the text, and fills in its {what} afterwards
+const progress = (text, what) => postMessage({ progress: { text, what } });
 self.fetch = fetchKept;
 
 /** Tells the page how many bytes have arrived so far, from the network or from the shelf. */
@@ -30,8 +31,8 @@ function countDownloads() {
 async function start({ repo, packages, wheels = [], harness, bytes }) {
     if (bytes) countDownloads();
     const kept = await isKept(repo);
-    const load = kept ? "Opening" : "Downloading";
-    progress(`${load} Python`);
+    const load = kept ? "Opening {what}" : "Downloading {what}";
+    progress(load, "Python");
     const { loadPyodide } = await import(`${PYODIDE}pyodide.mjs`).catch(() => {
         throw new Error("Python could not be downloaded. Check your connection and try again.");
     });
@@ -43,10 +44,10 @@ async function start({ repo, packages, wheels = [], harness, bytes }) {
             stderr: log
         });
 
-        progress(`${load} ${packages.join(", ")}`);
+        progress(load, packages.join(", "));
         await python.loadPackage(wheels.length ? [...packages, "micropip"] : packages);
         if (wheels.length) {
-            progress(`${kept ? "Opening" : "Installing"} ${wheels.join(", ")}`);
+            progress(kept ? load : "Installing {what}", wheels.join(", "));
             await python.pyimport("micropip").install(python.toPy(wheels));
         }
     } catch (error) {
@@ -54,7 +55,7 @@ async function start({ repo, packages, wheels = [], harness, bytes }) {
         throw error;
     }
 
-    progress(`Fetching ${repo} from GitHub`);
+    progress("Fetching {what} from GitHub", repo);
     const [source, setup] = await Promise.all([fetch(`/api/source/${repo}.zip`), fetch(harness)]);
     if (!source.ok) throw new Error("The source could not be fetched from GitHub. Try again in a minute.");
     if (!setup.ok) throw new Error("A file of this page is missing.");

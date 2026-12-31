@@ -1,4 +1,5 @@
 #!/bin/sh
+# Some scripts of the two projects take a shorter way here.
 # The shell asks for the list of wallpapers whenever their picker opens, and loading numpy for it takes seconds here.
 # As long as no picture came or went, the answer is the one it got before.
 case $1 in
@@ -8,5 +9,7 @@ case $1 in
             /usr/bin/python3 "$@" > "$list.new" && mv "$list.new" "$list" || exit
         fi
         exec cat "$list" ;;
+    */waybar/scripts/window.py | */waybar/scripts/workspace_bar_daemon.py)
+        exec /usr/bin/python3 /usr/local/lib/desktop/in-process.py "$@" ;;
 esac
 exec /usr/bin/python3 "$@"

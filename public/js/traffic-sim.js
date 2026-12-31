@@ -1,6 +1,8 @@
 // The road network of vAufgabe_7 in darciarch/traffic-simulation, with the same lengths,
 // speed limits and vehicle rules, ported from C++ to run on a canvas.
 
+import { t } from "./lang.js";
+
 const LIMITS = { town: 50, country: 100, motorway: Infinity };
 const JUNCTIONS = { Kr1: [680, 40], Kr2: [680, 300], Kr3: [680, 570], Kr4: [320, 300] };
 const STATION = "Kr2";
@@ -43,6 +45,8 @@ class Way {
 class Vehicle {
     constructor(name, start) { Object.assign(this, { name, start, travelled: 0, position: 0 }); }
     get waiting() { return !this.way; }
+    /** Its name in the language of the page. The ones sent in later are numbered. */
+    get label() { return t(this.name, { n: this.n }); }
 }
 
 class Car extends Vehicle {
@@ -103,9 +107,10 @@ export class Traffic {
 
     add(kind) {
         const n = ++this.count[kind];
-        this.vehicles.push(kind === "car"
-            ? new Car(`Car ${n}`, 90 + Math.round(Math.random() * 11) * 10, 5 + Math.round(Math.random() * 6), 45, this.time)
-            : new Bike(`Bike ${n}`, 18 + Math.round(Math.random() * 12), this.time));
+        const vehicle = kind === "car"
+            ? new Car("Car {n}", 90 + Math.round(Math.random() * 11) * 10, 5 + Math.round(Math.random() * 6), 45, this.time)
+            : new Bike("Bike {n}", 18 + Math.round(Math.random() * 12), this.time);
+        this.vehicles.push(Object.assign(vehicle, { n }));
     }
 
     loop() {
@@ -202,11 +207,11 @@ export class Traffic {
         c.font = `700 ${size}px "Ubuntu Sans", sans-serif`;
         c.fillStyle = ink;
         c.textBaseline = "middle";
-        c.fillText(this.focus === "station" ? `Fuel station, ${Math.round(this.stock)} L left` : "Fuel station", 716, small ? 250 : 262);
+        c.fillText(t(this.focus === "station" ? "Fuel station, {litres} L left" : "Fuel station", { litres: Math.round(this.stock) }), 716, small ? 250 : 262);
         if (this.labels || this.focus === "roads") {
-            c.fillText(small ? "No limit" : "Motorway, no limit", 790, 450);
-            c.fillText(small ? "100 km/h" : "Country road, 100 km/h", 110, 180);
-            c.fillText(small ? "50 km/h" : "Town, 50 km/h", 430, 258);
+            c.fillText(t(small ? "No limit" : "Motorway, no limit"), 790, 450);
+            c.fillText(t(small ? "100 km/h" : "Country road, 100 km/h"), 110, 180);
+            c.fillText(t(small ? "50 km/h" : "Town, 50 km/h"), 430, 258);
         }
 
         for (const vehicle of this.vehicles) {
@@ -246,9 +251,9 @@ export class Traffic {
                 c.font = `700 ${small ? 22 : 15}px "Ubuntu Sans", sans-serif`;
                 c.lineWidth = 5;
                 c.strokeStyle = style.getPropertyValue("--bg").trim() || light;
-                c.strokeText(vehicle.name, x + 14, y - 18);
+                c.strokeText(vehicle.label, x + 14, y - 18);
                 c.fillStyle = ink;
-                c.fillText(vehicle.name, x + 14, y - 18);
+                c.fillText(vehicle.label, x + 14, y - 18);
             }
         }
     }

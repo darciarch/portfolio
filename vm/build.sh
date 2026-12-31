@@ -1,6 +1,10 @@
 #!/bin/sh
 # build.sh: makes the Linux machine of the Quickshell and Waybar pages, from the sources in this folder to the files in
-# public/vm/. Needs Docker and Node 22.15 or newer, about 10 GB of room, and around ten minutes the first time.
+# public/vm/. Needs Docker and Node 22.15 or newer, about 10 GB of room, and around ten minutes the first time. After it,
+# release.sh puts the machine where the site gets it from.
+#
+# A change in rootfs/ alone does not need all of this. "node snapshot.mjs <desktop> <command>" for each desktop it
+# concerns puts it into the machine that is there, and "node pack.mjs" packs that one.
 set -e
 cd "$(dirname "$0")"
 V86=0.5.553 # a snapshot can only be opened by the version that saved it

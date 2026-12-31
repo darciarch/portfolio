@@ -23,11 +23,12 @@ It is a Cloudflare Worker with static assets. There is no build step, no framewo
 - **The Worker** (`index.js`) answers only `/api/*` and hands every other path to the static files in `public/`. It serves the list of public repositories from the GitHub API, with how many commits each has, the source of the Python projects as a zip, and price history from Yahoo Finance with Binance as a fallback for crypto. Every answer is cached.
 - **The Python projects** run in a Web Worker on [Pyodide](https://pyodide.org). The page downloads the project's current source from its own repository and runs it unchanged, patching only what cannot work in a browser. Raptor runs its whole Flask app behind a service worker.
 - **The Quickshell and Waybar pages** start a real Linux machine in the visitor's browser: Alpine Linux on a PC emulated by [v86](https://github.com/copy/v86), with the two projects on it as they are on GitHub. Hyprland needs a graphics card, so [sway](https://swaywm.org) manages the windows and answers in Hyprland's protocol. A machine resumes from a snapshot with its desktop already open, and fetches its disk in pieces as it reads them.
+- **The two languages**, English and German, are chosen in the bar. The pages are written in English, and `public/js/de.js` holds the German for each text. Switching does not reload the page, so whatever runs in it keeps running.
 - **The colours** come from four carpet palettes, each made of five yarns. The colour picker in the bar switches between them and every page, canvas and chart repaints to match.
 
 ## The Linux machine
 
-The files of the machine are too large for the repository. `vm/build.sh` makes them from the sources in `vm/` and puts them in `public/vm/`, which `wrangler deploy` then uploads. It needs Docker and Node 22.15 or newer. Without them the two pages show a picture instead.
+The files of the machine are too large for the repository. `vm/build.sh` makes them from the sources in `vm/` and puts them in `public/vm/`. It needs Docker and Node 22.15 or newer. `vm/release.sh` then uploads them to the [release "machine"](https://github.com/darciarch/portfolio/releases/tag/machine), and every deploy takes the one named in `vm/release` from there. Without them the two pages show a picture instead.
 
 ## Licence
 

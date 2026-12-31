@@ -1,0 +1,31 @@
+diff --git a/src/launch/CMakeLists.txt b/src/launch/CMakeLists.txt
+--- a/src/launch/CMakeLists.txt
++++ b/src/launch/CMakeLists.txt
+@@ -8,7 +8,7 @@ qt_add_library(quickshell-launch STATIC
+ )
+ 
+ target_link_libraries(quickshell-launch PRIVATE
+-	Qt::Quick Qt::Widgets CLI11::CLI11 quickshell-build
++	Qt::Quick Qt::QuickPrivate Qt::Widgets CLI11::CLI11 quickshell-build
+ )
+ 
+ qs_add_pchset(launch
+diff --git a/src/launch/launch.cpp b/src/launch/launch.cpp
+--- a/src/launch/launch.cpp
++++ b/src/launch/launch.cpp
+@@ -1,3 +1,4 @@
++#include <private/qabstractanimation_p.h>
+ #include <qapplication.h>
+ #include <qcoreapplication.h>
+ #include <qcryptographichash.h>
+@@ -320,6 +321,10 @@ int launch(const LaunchArgs& args, char** argv, QCoreApplication* coreApplication) {
+ 	auto root = RootWrapper(args.configPath, shellId);
+ 	QGuiApplication::setQuitOnLastWindowClosed(false);
+ 
++	// Qt moves its animations on 60 times a second, but the screen of this machine only shows 30 pictures, so half of
++	// that work was never seen.
++	QUnifiedTimer::instance()->setTimingInterval(33);
++
+ 	exitDaemon(0);
+ 
+ 	auto code = QGuiApplication::exec();

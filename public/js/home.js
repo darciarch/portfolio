@@ -4,6 +4,7 @@ import { drawDesign, SAMPLE_YARNS } from "./design.js";
 import { nudge } from "./bar.js";
 import { colourPicker } from "./picker.js";
 import { track, clamp, ease, still, reveal, words, count } from "./scrolly.js";
+import { language, original, t, write } from "./lang.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -45,7 +46,15 @@ track(document.body, () => {
 
 /* Headlines rise word by word; cards and rows come in as they are reached */
 for (const heading of $$(".rise")) {
-    if (moving) words(heading);
+    const english = original(heading);
+    if (moving) {
+        words(heading);
+        // Cut into words, a headline is no longer a text that lang.js would find
+        document.addEventListener("language", () => {
+            heading.textContent = t(english);
+            words(heading);
+        });
+    }
     reveal(heading);
 }
 const appear = (elements) => {
@@ -59,7 +68,7 @@ const appear = (elements) => {
 appear($$(".tile"));
 appear($$(".skills > div"));
 $$(".timeline").forEach((line) => appear([...line.children]));
-$$("[data-count]").forEach(count);
+$$("[data-count]").forEach((number) => count(number));
 
 /* Overview: a picture for each chapter */
 appear($$(".covers > li"));
@@ -213,7 +222,7 @@ const following = () => {
 };
 const showPlay = () => {
     play.setAttribute("aria-pressed", !tour.paused);
-    $(".sr", play).textContent = tour.paused ? "Play the tour" : "Pause the tour";
+    write($(".sr", play), () => t(tour.paused ? "Play the tour" : "Pause the tour"));
 };
 const toggle = () => {
     wanted = tour.paused;
@@ -432,7 +441,7 @@ const announce = () => {
 const DWELL = 900; // how long a finished stage stands still before the next part can come, in milliseconds
 const knotPin = $("#knot-pin");
 const knotParts = partsOf($("#knot-parts"), (i) => {
-    knotsCaption.textContent = CAPTIONS[i];
+    write(knotsCaption, () => t(CAPTIONS[i]));
     knotsStep.textContent = `${i + 1} / ${CAPTIONS.length}`;
     knotsTo(i);
     announce();
@@ -549,13 +558,13 @@ if (moving) track(more, (rect, height) => thread.style.setProperty("--p", ease(c
 
 /* Crypto tracker: the price it would show right now, and the last two days */
 const price = $("#btc");
-const money = (value) => value.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value) => value.toLocaleString(language(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const readPrice = async () => {
     if (document.hidden) return;
     try {
         const response = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT");
         const value = Number((await response.json()).price);
-        if (value) price.textContent = money(value);
+        if (value) write(price, () => money(value));
     } catch { /* the card reads fine without a price */ }
 };
 readPrice();
@@ -567,7 +576,7 @@ setInterval(readPrice, 5000);
         const low = Math.min(...closes), high = Math.max(...closes);
         $(".spark path").setAttribute("d", line(closes.map((close, i) => [i / (closes.length - 1) * 300, 94 - (close - low) / (high - low || 1) * 84])));
     } catch {
-        $("#btc-when").textContent = "Live on the project page";
+        write($("#btc-when"), () => t("Live on the project page"));
     }
 })();
 
@@ -610,11 +619,17 @@ document.addEventListener("dye", () => {
     paintKnots();
 });
 
+/* Another language: only the simulation writes on its canvas */
+document.addEventListener("language", () => {
+    traffic.draw();
+    coverTraffic.draw();
+});
+
 /* Repositories, live from GitHub, with the commits in all of them added up; the list in the page is the fallback */
 const list = $("#repos");
 const ago = (date) => {
     const days = Math.round((new Date(date) - Date.now()) / 864e5);
-    const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+    const format = new Intl.RelativeTimeFormat(language(), { numeric: "auto" });
     if (days > -31) return format.format(days, "day");
     if (days > -365) return format.format(Math.round(days / 30.4), "month");
     return format.format(Math.round(days / 365), "year");
@@ -622,26 +637,27 @@ const ago = (date) => {
 try {
     const response = await fetch("/api/repos");
     if (!response.ok) throw new Error(response.status);
-    const known = new Map([...list.children].map((item) => [$("a", item).textContent, $("p", item)?.textContent]));
+    const known = new Map([...list.children].map((item) => [$("a", item).textContent, original($("p", item))]));
     const repos = await response.json();
     list.replaceChildren(...repos.map((repo) => {
         const item = document.createElement("li");
         const link = Object.assign(document.createElement("a"), { href: repo.url, textContent: repo.name });
-        const about = Object.assign(document.createElement("p"), { textContent: repo.description || known.get(repo.name) || "" });
-        const facts = Object.assign(document.createElement("p"), {
-            className: "meta",
-            textContent: [repo.language, repo.stars && `${repo.stars} ${repo.stars === 1 ? "star" : "stars"}`, `updated ${ago(repo.pushed)}`]
-                .filter(Boolean).join(", ")
-        });
+        const about = document.createElement("p");
+        write(about, () => t(repo.description || known.get(repo.name) || ""));
+        const facts = Object.assign(document.createElement("p"), { className: "meta" });
+        write(facts, () => [
+            repo.language,
+            repo.stars && t(repo.stars === 1 ? "{n} star" : "{n} stars", { n: repo.stars }),
+            t("updated {when}", { when: ago(repo.pushed) })
+        ].filter(Boolean).join(", "));
         item.append(link, about, facts);
         return item;
     }));
     // The total only shows when every repository could be counted: a partial sum would read as the whole
     if (repos.length && repos.every((repo) => Number.isFinite(repo.commits))) {
-        $("#commits").textContent = repos.reduce((sum, repo) => sum + repo.commits, 0).toLocaleString("en");
         $("#repo-count").textContent = repos.length;
         $("#tally").hidden = false;
-        count($("#commits"));
+        count($("#commits"), repos.reduce((sum, repo) => sum + repo.commits, 0));
     }
 } catch { /* keep the list that came with the page */ }
 appear([...list.children]);

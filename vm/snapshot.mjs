@@ -1,13 +1,18 @@
 // node snapshot.mjs <shell|waybar>: starts the machine from vm/out, waits for its desktop, opens everything once so that
 // it opens fast for the visitor, and saves the machine as vm/out/<desktop>.state and its screen as vm/out/<desktop>.png
+//
+// node snapshot.mjs <shell|waybar> <command>: the short way for a change in rootfs/. Goes on with the machine as it was
+// saved last, puts the files into it that are newer than its disk, runs the command as root so that they are used (for
+// example "pkill -f window.py"), and saves it again. The disk itself stays as it is.
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import { bootOptions } from "./machine.mjs";
 
 const out = new URL("out/", import.meta.url).pathname;
-const [desktop] = process.argv.slice(2);
+const [desktop, change] = process.argv.slice(2);
 const { V86 } = await import(`${out}v86/libv86.mjs`);
-const emulator = new V86(bootOptions(out, desktop));
+const emulator = new V86({ ...bootOptions(out, desktop), ...(change && { initial_state: { url: `${out}${desktop}.state` } }) });
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let heard = "";
@@ -27,7 +32,8 @@ async function sh(command, limit = 60000) {
 const asUser = (command) => sh(`su darciarch -c 'export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=sway DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus QT_QPA_PLATFORM=offscreen; ${command}'`);
 
 async function until(what, command, limit = 180000) {
-    for (const since = Date.now(); !(await sh(command)).includes("yes"); await wait(500)) {
+    // On a line of its own, as a long command is echoed on more than one
+    for (const since = Date.now(); !/^yes$/m.test(await sh(command)); await wait(500)) {
         if (Date.now() - since > limit) throw new Error(`waited too long for ${what}`);
     }
     console.log(desktop, what, "after", Math.round(performance.now() / 1000), "s");
@@ -62,40 +68,61 @@ function picture() {
     return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
 }
 
-while (!/loom:.*# /.test(heard)) {
-    if (performance.now() > 120000) throw new Error(`Linux did not start:\n${heard.slice(-3000)}`);
-    await wait(500);
-}
-await until("the Wi-Fi", "nmcli -t device | grep -q wlo1:wifi:connected: && echo yes");
+/** Waits for the desktop of a machine that has just been switched on, and opens everything in it once. */
+async function open() {
+    while (!/loom:.*# /.test(heard)) {
+        if (performance.now() > 120000) throw new Error(`Linux did not start:\n${heard.slice(-3000)}`);
+        await wait(500);
+    }
+    await until("the Wi-Fi", "nmcli -t device | grep -q wlo1:wifi:connected: && echo yes");
 
-if (desktop === "shell") {
-    await until("the shell", `grep -q "Configuration Loaded" /tmp/quickshell.log && echo yes`);
-    await calm();
-    for (const [workspace, program] of [[2, "kitty"], [3, "kitty"]]) {
-        await sh(`page run "[workspace ${workspace} silent] ${program}"`);
-        await until(`${program} on workspace ${workspace}`, `swaymsg -s /run/user/1000/sway-ipc.* -t get_workspaces | grep -q '"num": ${workspace}' && echo yes`);
+    if (desktop === "shell") {
+        await until("the shell", `grep -q "Configuration Loaded" /tmp/quickshell.log && echo yes`);
+        await calm();
+        for (const [workspace, program] of [[2, "kitty"], [3, "kitty"]]) {
+            await sh(`page run "[workspace ${workspace} silent] ${program}"`);
+            await until(`${program} on workspace ${workspace}`, `swaymsg -s /run/user/1000/sway-ipc.* -t get_workspaces | grep -q '"num": ${workspace}' && echo yes`);
+            await calm();
+        }
+        // A window only gets its size once its workspace has been on screen
+        for (const workspace of [2, 3, 1]) {
+            await sh(`page workspace ${workspace}`);
+            await wait(1500);
+            await calm(20, 6000);
+        }
+        for (const panel of ["time", "usage", "map", "control", "media", "network", "power", "notifications", "focus", "wallpaper"]) {
+            await asUser(`quickshell ipc call panel toggle ${panel}`);
+            await wait(1500);
+            await calm(20, 4000);
+            await asUser("quickshell ipc call panel close");
+        }
+    } else {
+        await until("Waybar", `pgrep -x waybar > /dev/null && nice sleep 5 && echo yes`);
+        await calm();
+        await sh("page run kitty");
+        // The scripts of the bar run once a minute, and what they found out while everything was starting should be gone
+        await wait(70000);
         await calm();
     }
-    // A window only gets its size once its workspace has been on screen
-    for (const workspace of [2, 3, 1]) {
-        await sh(`page workspace ${workspace}`);
-        await wait(1500);
-        await calm(20, 6000);
-    }
-    for (const panel of ["time", "usage", "map", "control", "media", "network", "power", "notifications", "focus", "wallpaper"]) {
-        await asUser(`quickshell ipc call panel toggle ${panel}`);
-        await wait(1500);
-        await calm(20, 4000);
-        await asUser("quickshell ipc call panel close");
-    }
-} else {
-    await until("Waybar", `pgrep -x waybar > /dev/null && nice sleep 5 && echo yes`);
-    await calm();
-    await sh("page run kitty");
-    // The scripts of the bar run once a minute, and what they found out while everything was starting should be gone
-    await wait(70000);
-    await calm();
 }
+
+/** Puts what has changed in rootfs/ since the disk was made into the machine. */
+async function update() {
+    await new Promise((started) => emulator.add_listener("emulator-started", started));
+    const rootfs = new URL("rootfs/", import.meta.url).pathname;
+    const files = execFileSync("find", [rootfs, "-type", "f", "-newer", `${out}disk.img`, "-printf", "%P\n"], { encoding: "utf8" });
+    const mine = files.split("\n").filter((file) => file.startsWith("home/darciarch/"));
+    // The machine asks the browser for it like for any page, and here that is this script
+    const bundle = execFileSync("tar", ["c", "-C", rootfs, "--owner=0", "--group=0", "-T", "-"], { input: files });
+    emulator.network_adapter.fetch = async () => new Response(bundle);
+    await sh("curl -fs http://changes/ | tar x -C /");
+    if (mine.length) await sh(`cd / && chown darciarch: ${mine.map((file) => `'${file}'`).join(" ")}`);
+    console.log(files.trim() || "no file is newer than the disk");
+    console.log(await sh(change));
+}
+
+await (change ? update() : open());
+await calm();
 // Files that were read once would make up a third of the snapshot. The programs that run keep what they use of theirs.
 await sh("sync; echo 3 > /proc/sys/vm/drop_caches");
 await calm();

@@ -1,6 +1,8 @@
 // Everything on the home page that moves with the scroll runs through this one loop:
 // a scene reads where its element is, once per frame, and only while it is near the screen.
 
+import { language, write } from "./lang.js";
+
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 /** True when the visitor asked for less motion: scenes then show their end state. */
 export const still = () => reduce.matches;
@@ -88,31 +90,28 @@ export function words(element) {
     return list;
 }
 
-/** Counts a number up from zero once all of it is in view, keeping its separators and decimals, and again each time
-    it comes back up from below the screen.
+/** Counts a whole number up from zero once all of it is in view, and again each time it comes back up from below the
+    screen. The number is the one in the element, unless another is given.
     It waits for the whole number rather than for reveal(), whose margin leaves out the bottom of the screen:
     a number pinned down there would otherwise stay at zero. */
-export function count(element) {
-    const target = Number(element.textContent.replace(/,/g, ""));
-    if (!Number.isFinite(target) || still()) return;
-    const decimals = (element.textContent.split(".")[1] || "").length;
-    const write = (value) => {
-        element.textContent = value.toLocaleString("en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    };
+export function count(element, target = Number(element.textContent)) {
+    if (!Number.isFinite(target)) return;
+    const show = (value) => write(element, () => Math.round(value).toLocaleString(language()));
+    if (still()) return show(target);
     let counted = false, frame = 0;
-    write(0);
+    show(0);
     new IntersectionObserver(([entry]) => {
         if (below(entry)) {
             counted = false;
             cancelAnimationFrame(frame);
-            write(0);
+            show(0);
         }
         if (counted || entry.intersectionRatio < .99) return;
         counted = true;
         const start = performance.now();
         const step = (now) => {
             const t = clamp((now - start) / 1400);
-            write(target * (1 - (1 - t) ** 3));
+            show(target * (1 - (1 - t) ** 3));
             if (t < 1) frame = requestAnimationFrame(step);
         };
         frame = requestAnimationFrame(step);

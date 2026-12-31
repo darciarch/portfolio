@@ -87,7 +87,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Everything in the bar moves in its own way under the pointer, and each way is one of making a carpet: the name is
    woven, the word Projects is sewn, a # is a knot pulled tight, the parts of the page soak up dye, a project card grows
-   a border, and GitHub is dipped into the dye. */
+   a border, GitHub is dipped into the dye, and a shuttle flies between the languages. */
 
 /* The name: its letters pass each other like yarns on a loom, one going over and the next going under, and a dyed copy
    of each letter comes in where the plain one went out. They travel whole pixels, so that the copy ends up exactly where
@@ -201,6 +201,27 @@ a:hover { text-decoration-thickness: 2px; }
 .dye:hover { scale: 1.12; rotate: 180deg; } /* its two yarns change places */
 .dye[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 
+/* The languages, on every page as well. A shuttle carries the thread across the loom to the one the page is in, and leans
+   towards the other one under the pointer. */
+.tongues { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.tongues:has(.tongue:last-child[aria-pressed="true"]) { --at: 1; }
+.tongues::before {
+    --side: calc(1 - 2 * var(--at, 0)); /* 1 where the way across leads to the right, -1 where it leads to the left */
+    content: ""; position: absolute; inset: 3px 50% 3px 3px; background: var(--hi); clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+    translate: calc(var(--at, 0) * 100% + var(--lean, 0) * var(--side) * 5px); transition: translate .4s cubic-bezier(.2, .75, .1, 1);
+}
+.tongue {
+    position: relative; width: 34px; height: 26px; padding: 2px 0 0; border: 0; border-radius: 99px; background: none; color: inherit; cursor: pointer;
+    font: 900 14px/1 var(--headline); font-stretch: 82%; transition: color .3s;
+}
+.tongue[aria-pressed="true"] { color: var(--bg); }
+@media (hover: hover) {
+    .tongues:has(.tongue[aria-pressed="false"]:hover) { --lean: 1; }
+}
+
+/* Until lang.js has put the page into German (carpets.js) */
+.translating body > * { visibility: hidden; }
+
 /* Another page of the site, open on top of the one the visit began with (pages.js) */
 .page-frame { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; border: 0; background: var(--page); visibility: hidden; }
 .page-frame.shown { visibility: visible; }
@@ -240,6 +261,10 @@ a:hover { text-decoration-thickness: 2px; }
     .dyes { padding: 0; background: none; }
     .dye { width: 26px; height: 26px; }
     .dye:not([aria-pressed="true"]) { display: none; }
+    /* Only the other language, as a tap can lead nowhere else */
+    .tongues { display: block; padding: 0; background: none; }
+    .tongues::before, .tongue[aria-pressed="true"] { display: none; }
+    .tongue { width: 32px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
 }
 @media (max-width: 560px) {
     .bar { gap: 6px; }
@@ -251,9 +276,12 @@ a:hover { text-decoration-thickness: 2px; }
     .menu a { padding: 10px 12px; }
     .menu a > span { display: none; }
 }
-/* On the narrowest screens the GitHub button gives way to the two menus */
-@media (max-width: 340px) {
+/* On a phone the GitHub button gives way to the two menus and the language. The pages link to GitHub further down as well. */
+@media (max-width: 440px) {
     .bar .out { display: none; }
+}
+@media (max-width: 340px) {
+    .bar :is(.home, .drop) { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }

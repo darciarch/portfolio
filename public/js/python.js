@@ -1,3 +1,5 @@
+import { t, write } from "./lang.js";
+
 /** A project's Python code in a background worker: `await python.start()`, then
     `await python.call("function in the harness", ...arguments)`. */
 export class Python {
@@ -19,7 +21,7 @@ export class Python {
     boot() {
         this.worker = new Worker("/js/py-worker.js", { type: "module" });
         this.worker.onmessage = ({ data }) => {
-            if (data.progress) return this.onProgress?.(data.progress);
+            if (data.progress) return this.onProgress?.(data.progress.text, data.progress.what);
             if (data.loaded) return this.onLoaded?.(data.loaded);
             if (data.log !== undefined) return this.onLog?.(data.log);
             const { resolve, reject } = this.waiting.get(data.id);
@@ -52,11 +54,12 @@ export class Python {
 /** Keeps a status line and a log in step with a Python instance. */
 export function reporter(status, log) {
     return {
+        /** text is in English, or a function that returns it in the language of the page. */
         say(text, busy = false) {
-            status.textContent = text;
+            write(status, typeof text === "function" ? text : () => t(text));
             status.toggleAttribute("data-busy", busy);
         },
-        onProgress(text) { this.say(`${text} …`, true); },
+        onProgress(text, what) { this.say(() => `${t(text, { what })} …`, true); },
         onLog(line) {
             log.textContent += `${line}\n`;
             log.scrollTop = log.scrollHeight;

@@ -2,8 +2,11 @@
 // what it needs: the disk, cut into pieces of which only the ones in use are fetched, and a snapshot of the machine
 // with its desktop already open, so that nobody has to wait for Linux to start. The PC itself runs in vm-worker.js.
 
+import { t, write } from "./lang.js";
+
 const BUILD = "/vm/current.json";
 const MB = 1e6;
+const LOADING = "Starting Linux: {done} of {size} MB";
 const IDLE = 120000; // ms without the visitor doing anything, after which the machine rests
 const MOUSE = 30; // ms between two positions of the mouse, as the machine draws no faster than that
 // Languages whose keyboards differ from the American one, with the names that Linux has for them
@@ -55,13 +58,14 @@ export async function machine(section) {
     const tube = make("div", { className: "tube" }, canvas);
     monitor.append(tube, cover);
 
-    /** Shows a message over the screen, or none. A label puts a button under it, and the promise waits for its click. */
-    function say(text, { busy = false, label } = {}) {
+    /** Shows a message over the screen, or none. A label puts a button under it, and the promise waits for its click.
+        Both are in English here, and anything else given fills in the {blanks} of the message. */
+    function say(text = "", { busy = false, label = "", ...values } = {}) {
         cover.hidden = !text;
-        note.textContent = text ?? "";
+        write(note, () => t(text, values));
         note.toggleAttribute("data-busy", busy);
         button.hidden = !label;
-        button.textContent = label ?? "";
+        write(button, () => t(label));
         return label && new Promise((pressed) => { button.onclick = pressed; });
     }
 
@@ -82,7 +86,7 @@ export async function machine(section) {
     const megabytes = Math.floor(snapshot.size / MB);
     // Not without asking where data costs money, or where the screen is too small to read much of it
     if (navigator.connection?.saveData || matchMedia("(max-width: 700px), (max-height: 500px)").matches) {
-        await say(`Linux in your browser is a download of ${megabytes} MB.`, { label: "Start it" });
+        await say("Linux in your browser is a download of {size} MB.", { label: "Start it", size: megabytes });
     }
 
     let pc, running = false;
@@ -136,7 +140,7 @@ export async function machine(section) {
     };
     function hear({ progress, line }) {
         // Once everything is here, it still has to be unpacked
-        if (progress !== undefined) say(progress < megabytes ? `Starting Linux: ${progress} of ${megabytes} MB` : "Starting Linux", { busy: true });
+        if (progress !== undefined) say(progress < megabytes ? LOADING : "Starting Linux", { busy: true, done: progress, size: megabytes });
         if (line === undefined) return;
         const [word, ...details] = line.split(" ");
         if (Object.hasOwn(lines, word)) lines[word](...details);
@@ -200,7 +204,7 @@ export async function machine(section) {
         await setKeys();
     }
 
-    say(`Starting Linux: 0 of ${megabytes} MB`, { busy: true });
+    say(LOADING, { busy: true, done: 0, size: megabytes });
     pc = startWorker(hear);
     try {
         Object.assign(canvas, { width, height });

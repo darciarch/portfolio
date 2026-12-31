@@ -1,4 +1,5 @@
 import { Traffic } from "/js/traffic-sim.js";
+import { language, t, write } from "/js/lang.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -13,10 +14,10 @@ function tell(traffic) {
     $("vehicles").replaceChildren(...traffic.vehicles.map((vehicle) => {
         const row = document.createElement("tr");
         const cells = [
-            vehicle.name,
-            vehicle.waiting ? "waiting" : vehicle.speed ? vehicle.way.name : "out of fuel",
+            vehicle.label,
+            vehicle.waiting ? t("waiting") : vehicle.speed ? vehicle.way.name : t("out of fuel"),
             vehicle.waiting ? "0" : Math.round(vehicle.speed),
-            vehicle.kind === "car" ? vehicle.fuel.toFixed(1) : "none"
+            vehicle.kind === "car" ? vehicle.fuel.toLocaleString(language(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t("none")
         ];
         row.append(...cells.map((text) => Object.assign(document.createElement("td"), { textContent: text })));
         return row;
@@ -34,10 +35,16 @@ $("bike").addEventListener("click", () => { traffic.add("bike"); limit(); });
 $("reset").addEventListener("click", () => { traffic.reset(); limit(); });
 $("pause").addEventListener("click", () => {
     traffic.running = !traffic.running;
-    $("pause").textContent = traffic.running ? "Pause" : "Continue";
+    write($("pause"), () => t(traffic.running ? "Pause" : "Continue"));
     $("pause").setAttribute("aria-pressed", !traffic.running);
 });
 $("pace").addEventListener("input", () => {
     traffic.pace = $("pace").value / 60;
     $("paceout").textContent = $("pace").value;
+});
+// The table and the canvas follow at once, also while the simulation is paused
+document.addEventListener("language", () => {
+    shown = 0;
+    tell(traffic);
+    traffic.draw();
 });

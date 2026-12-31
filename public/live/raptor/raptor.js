@@ -17,9 +17,9 @@ function reach(share) {
 
 const python = new Python(RAPTOR, {
     onLoaded: (bytes) => reach(DOWNLOADS * Math.min(1, bytes / RAPTOR.bytes)),
-    onProgress: (text) => {
+    onProgress: (text, what) => {
         if (text === "Starting") reach(DOWNLOADS);
-        report.onProgress(text);
+        report.onProgress(text, what);
     },
     onLog: (line) => report.onLog(line)
 });

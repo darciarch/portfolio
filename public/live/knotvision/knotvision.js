@@ -1,5 +1,6 @@
 import { Python, reporter } from "/js/python.js";
 import { drawDesign } from "/js/design.js";
+import { language, t } from "/js/lang.js";
 
 const $ = (id) => document.getElementById(id);
 const LONGEST = 3000; // px; larger photos would not fit into the browser's memory
@@ -7,7 +8,7 @@ const LONGEST = 3000; // px; larger photos would not fit into the browser's memo
 const report = reporter($("status"), $("log"));
 const python = new Python(
     { repo: "KnotVision_v3", packages: ["numpy", "scipy", "pillow"], harness: "harness.py" },
-    { onProgress: (text) => report.onProgress(text), onLog: (line) => report.onLog(line) }
+    { onProgress: (...step) => report.onProgress(...step), onLog: (line) => report.onLog(line) }
 );
 
 let design; // PNG blob
@@ -42,7 +43,7 @@ $("file").addEventListener("change", async () => {
         // The converter wants a carpet with the ratio of the image
         const { width, height } = $("form").elements;
         height.value = Math.round(width.value * canvas.height / canvas.width * 10) / 10;
-        report.say(`${file.name}, ${canvas.width} × ${canvas.height} px. The height was set to match it.`);
+        report.say(() => t("{file}, {width} × {height} px. The height was set to match it.", { file: file.name, width: canvas.width, height: canvas.height }));
     } catch {
         report.say("This file could not be read as an image.");
     }
@@ -62,8 +63,11 @@ $("form").addEventListener("submit", async (event) => {
         const before = performance.now();
         result = await python.call("weave", new Uint8Array(await design.arrayBuffer()), options);
         draw();
-        const seconds = ((performance.now() - before) / 1000).toFixed(1);
-        report.say(`${result.columns} × ${result.rows} points, ${result.palette.length} yarns, converted in ${seconds} s.`);
+        const { columns, rows, palette } = result, seconds = (performance.now() - before) / 1000;
+        report.say(() => t("{columns} × {rows} points, {yarns} yarns, converted in {seconds} s.", {
+            columns, rows, yarns: palette.length,
+            seconds: seconds.toLocaleString(language(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+        }));
     } catch (error) {
         report.say(error.message);
     } finally {
@@ -72,7 +76,7 @@ $("form").addEventListener("submit", async (event) => {
 });
 
 function draw() {
-    const { columns, rows, labels, palette, shares } = result;
+    const { columns, rows, labels, palette } = result;
     const canvas = $("woven");
     canvas.width = columns;
     canvas.height = rows;
@@ -89,16 +93,21 @@ function draw() {
     zoom();
     $("empty").hidden = true;
     $("scroll").hidden = $("result").hidden = false;
+    listYarns();
+}
 
+function listYarns() {
+    const { palette, shares } = result;
     $("yarns").replaceChildren(...palette.map((rgb, i) => {
         const item = document.createElement("li");
         const swatch = document.createElement("i");
         swatch.style.background = `rgb(${rgb.join(" ")})`;
         const hex = rgb.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
-        item.append(swatch, `#${hex}, ${(shares[i] * 100).toFixed(1)}%`);
+        item.append(swatch, `#${hex}, ${shares[i].toLocaleString(language(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
         return item;
     }));
 }
+document.addEventListener("language", () => { if (result) listYarns(); });
 
 function zoom() {
     const box = $("scroll");

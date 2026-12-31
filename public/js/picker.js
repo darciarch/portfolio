@@ -1,6 +1,7 @@
 // The panel for a colour of your own. Browsers bring a colour picker along, but it looks different in each of them,
 // often dated, and no style reaches it.
 import { clamp } from "./scrolly.js";
+import { t } from "./lang.js";
 
 const GAP = 12; // between the panel, the button and the edges of the screen
 
@@ -34,7 +35,7 @@ export function colourPicker(button, panel, changed) {
         field.style.setProperty("--x", colour.saturation);
         field.style.setProperty("--y", 1 - colour.brightness);
         field.setAttribute("aria-valuenow", strength);
-        field.setAttribute("aria-valuetext", `Strength ${strength}%, brightness ${brightness}%`);
+        field.setAttribute("aria-valuetext", t("Strength {strength}%, brightness {brightness}%", { strength, brightness }));
         slider.value = colour.hue;
         if (document.activeElement !== code) code.value = hex.slice(1); // never rewrites what is being typed
         return hex;
