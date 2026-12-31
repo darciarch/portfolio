@@ -1,9 +1,11 @@
 // A PC in the page. v86 emulates it, Linux runs on it, and on that runs a project as it is on GitHub. vm/build.sh makes
 // what it needs: the disk, cut into pieces of which only the ones in use are fetched, and a snapshot of the machine
-// with its desktop already open, so that nobody has to wait for Linux to start.
+// with its desktop already open, so that nobody has to wait for Linux to start. The PC itself runs in vm-worker.js.
 
 const BUILD = "/vm/current.json";
 const MB = 1e6;
+const IDLE = 120000; // ms without the visitor doing anything, after which the machine rests
+const MOUSE = 30; // ms between two positions of the mouse, as the machine draws no faster than that
 // Languages whose keyboards differ from the American one, with the names that Linux has for them
 const LAYOUTS = { tr: "tr", de: "de", fr: "fr", es: "es", it: "it", sv: "se", nb: "no", da: "dk", fi: "fi", hu: "hu" };
 const make = (tag, properties = {}, ...children) => {
@@ -16,22 +18,30 @@ const make = (tag, properties = {}, ...children) => {
 const frame = window.frameElement?.matches(".page-frame") ? window.frameElement : null;
 const outOfSight = () => document.hidden || Boolean(frame && !frame.classList.contains("shown"));
 
-/** Fetches the pieces of a file side by side and puts them together. */
-async function fetchParts(urls, size, progress) {
-    const whole = new Uint8Array(size);
-    let read = 0;
-    await Promise.all(urls.map(async ([url, start]) => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-        for (let at = start, reader = response.body.getReader(); ;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            whole.set(value, at);
-            at += value.length;
-            progress(read += value.length);
-        }
-    }));
-    return whole.buffer;
+/** The thread that emulates the PC. Whatever it says without being asked goes to hear(). */
+function startWorker(hear) {
+    const worker = new Worker("/js/vm-worker.js?use-scheduling-api", { type: "module" });
+    const waiting = new Map(); // id -> what to do with the answer
+    let last = 0;
+    worker.onmessage = ({ data }) => {
+        if (!data.id) return hear(data);
+        const { done, failed } = waiting.get(data.id);
+        waiting.delete(data.id);
+        if ("error" in data) failed(new Error(data.error));
+        else done(data.result);
+    };
+    worker.onerror = ({ message }) => {
+        for (const { failed } of waiting.values()) failed(new Error(message || "vm-worker.js could not be loaded"));
+        waiting.clear();
+    };
+    return {
+        tell: (task, detail) => worker.postMessage({ task, detail }),
+        ask: (task, detail, transfer = []) => new Promise((done, failed) => {
+            waiting.set(++last, { done, failed });
+            worker.postMessage({ id: last, task, detail }, transfer);
+        }),
+        end: () => worker.terminate()
+    };
 }
 
 /** Turns <section class="machine" data-desktop="shell"> into the machine whose desktop has that name. */
@@ -41,9 +51,8 @@ export async function machine(section) {
     const note = make("p", { className: "status", role: "status" });
     const button = make("button", { className: "button", hidden: true });
     const cover = make("div", { className: "cover" }, note, button);
-    // v86 wants an element for its text screen and a canvas, in this order
     const canvas = make("canvas");
-    const tube = make("div", { className: "tube" }, make("div"), canvas);
+    const tube = make("div", { className: "tube" }, canvas);
     monitor.append(tube, cover);
 
     /** Shows a message over the screen, or none. A label puts a button under it, and the promise waits for its click. */
@@ -61,7 +70,7 @@ export async function machine(section) {
         const response = await fetch(BUILD, { cache: "no-cache" });
         if (!response.ok) throw new Error(`${BUILD} answered ${response.status}`);
         build = await response.json();
-        if (typeof WebAssembly !== "object") throw new Error("no WebAssembly");
+        if (typeof WebAssembly !== "object" || !canvas.transferControlToOffscreen) throw new Error("the browser is too old");
     } catch (error) {
         console.warn("The machine cannot start:", error);
         section.classList.add("still");
@@ -70,14 +79,14 @@ export async function machine(section) {
     }
 
     const files = `/vm/${build.id}/`, { width, height, snapshots: { [desktop]: snapshot } } = build;
-    const megabytes = Math.round(snapshot.size / MB);
+    const megabytes = Math.floor(snapshot.size / MB);
     // Not without asking where data costs money, or where the screen is too small to read much of it
     if (navigator.connection?.saveData || matchMedia("(max-width: 700px), (max-height: 500px)").matches) {
         await say(`Linux in your browser is a download of ${megabytes} MB.`, { label: "Start it" });
     }
 
-    let emulator;
-    const type = (command) => emulator.serial0_send(`${command}\n`);
+    let pc, running = false;
+    const type = (command) => pc.tell("type", `${command}\n`);
     const setClock = () => {
         const now = new Date();
         type(`page time ${(now / 1000 - now.getTimezoneOffset() * 60).toFixed(2)} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
@@ -93,12 +102,16 @@ export async function machine(section) {
 
     /* What the machine says, a line at a time */
     let off = false; // asleep or shut down from inside
+    const halt = () => {
+        off = true;
+        running = false;
+        return pc.ask("stop");
+    };
     const lines = {
         brightness: (value) => { tube.style.filter = `brightness(${(.25 + .75 * value / 1000).toFixed(3)})`; },
         cursor: (name) => { monitor.style.cursor = name; },
         async suspend() {
-            off = true;
-            await emulator.stop();
+            await halt();
             await say("The machine is asleep.", { label: "Wake it up" });
             off = false;
             say();
@@ -106,8 +119,7 @@ export async function machine(section) {
             monitor.focus({ preventScroll: true });
         },
         async poweroff() {
-            off = true;
-            await emulator.stop();
+            await halt();
             await say("The machine is off.", { label: "Turn it on" });
             await restart();
             monitor.focus({ preventScroll: true });
@@ -116,52 +128,68 @@ export async function machine(section) {
         locked() {
             say("The screen is locked. There is no password.", { label: "Unlock it" });
             button.onclick = () => {
-                emulator.keyboard_send_scancodes([0x1c, 0x9c]); // Enter, down and up
+                pc.tell("keys", [0x1c, 0x9c]); // Enter, down and up
                 monitor.focus({ preventScroll: true });
             };
         },
         unlocked: () => say()
     };
-    let line = "";
-    function hear(byte) {
-        if (byte !== 10) { line += String.fromCharCode(byte); return; }
-        const [word, ...details] = line.trim().split(" ");
-        line = "";
+    function hear({ progress, line }) {
+        // Once everything is here, it still has to be unpacked
+        if (progress !== undefined) say(progress < megabytes ? `Starting Linux: ${progress} of ${megabytes} MB` : "Starting Linux", { busy: true });
+        if (line === undefined) return;
+        const [word, ...details] = line.split(" ");
         if (Object.hasOwn(lines, word)) lines[word](...details);
     }
 
+    /* The machine only runs while somebody is there to see it */
+    let onScreen = true, idle = false, touched;
     let resting = Promise.resolve();
-    /** Stops the machine while nobody can see it and lets it go on afterwards. */
+    /** Stops the machine or lets it go on, whichever is right at the moment. */
     function rest() {
         return resting = resting.then(async () => {
-            if (off || !emulator) return;
-            if (outOfSight()) return emulator.stop();
-            if (emulator.is_running()) return;
-            await emulator.run();
-            setClock();
+            const wanted = !outOfSight() && onScreen && !idle;
+            if (off || wanted === running) return;
+            running = wanted;
+            await pc.ask(wanted ? "run" : "stop");
+            if (wanted) setClock();
         });
     }
-
-    /** The snapshot. The browser keeps it, so a second time it does not come over the network. */
-    const fetchSnapshot = () => {
-        const progress = (read) => say(`Starting Linux: ${Math.floor(read / MB)} of ${megabytes} MB`, { busy: true });
-        progress(0);
-        const parts = Array.from({ length: Math.ceil(snapshot.size / build.part) }, (_, i) => [`${files}${desktop}-${i}.zst`, i * build.part]);
-        return fetchParts(parts, snapshot.size, progress);
-    };
+    function watch() {
+        touched = performance.now();
+        document.addEventListener("visibilitychange", rest);
+        if (frame) new MutationObserver(rest).observe(frame, { attributeFilter: ["class"] });
+        new IntersectionObserver((changes) => {
+            onScreen = changes.at(-1).isIntersecting;
+            rest();
+        }).observe(monitor);
+        const touch = () => {
+            touched = performance.now();
+            if (!idle) return;
+            idle = false;
+            rest();
+        };
+        for (const sign of ["pointermove", "pointerdown", "wheel", "keydown", "scroll"]) addEventListener(sign, touch, { capture: true, passive: true });
+        setInterval(() => {
+            if (idle || performance.now() - touched < IDLE) return;
+            idle = true;
+            rest();
+        }, 10000);
+    }
 
     const giveUp = (error) => {
         console.error(error);
         section.classList.remove("on");
         section.classList.add("still");
+        off = true;
+        pc.end();
         say("Linux could not be started in this browser. A reload may help.");
     };
 
     async function restart() {
-        off = true;
-        await emulator.stop();
+        await halt();
         try {
-            await emulator.restore_state(await fetchSnapshot());
+            await pc.ask("reload");
         } catch (error) {
             return giveUp(error);
         }
@@ -172,39 +200,22 @@ export async function machine(section) {
         await setKeys();
     }
 
+    say(`Starting Linux: 0 of ${megabytes} MB`, { busy: true });
+    pc = startWorker(hear);
     try {
-        const [{ V86 }, buffer] = await Promise.all([import(`${files}libv86.mjs`), fetchSnapshot()]);
-        say("Starting Linux", { busy: true });
-        emulator = new V86({
-            wasm_path: `${files}v86.wasm`,
-            memory_size: build.memory, vga_memory_size: build.video, uart1: true,
-            hda: { url: `${files}disk/.img.zst`, async: true, size: build.disk, use_parts: true, fixed_chunk_size: build.chunk },
-            net_device: { type: "virtio", relay_url: "fetch" },
-            initial_state: { buffer },
-            screen_container: tube, disable_mouse: true, disable_speaker: true, autostart: false
-        });
-        await new Promise((ready, failed) => {
-            emulator.add_listener("emulator-ready", ready);
-            emulator.add_listener("download-error", failed);
-            // This is all that v86 lets out when the browser has no room for the machine's memory
-            addEventListener("unhandledrejection", ({ reason }) => failed(reason), { once: true });
-        });
-        // The machine cannot encrypt what it asks the browser to fetch, but the browser can
-        const { network_adapter: network } = emulator;
-        network.fetch = (url, options) => fetch(url.replace(/^http:/, "https:"), options);
-        emulator.add_listener("serial1-output-byte", hear);
+        Object.assign(canvas, { width, height });
+        const picture = canvas.transferControlToOffscreen();
+        await pc.ask("load", { canvas: picture, build, files, desktop }, [picture]);
     } catch (error) {
         return giveUp(error);
     }
 
-    emulator.keyboard_set_enabled(false);
-    connect(monitor, canvas, emulator, width, height);
+    connect(monitor, canvas, pc, width, height);
     await rest();
     say();
     section.classList.add("on");
     setKeys();
-    document.addEventListener("visibilitychange", rest);
-    if (frame) new MutationObserver(rest).observe(frame, { attributeFilter: ["class"] });
+    watch();
 
     for (const key of section.querySelectorAll("[data-type]")) {
         key.addEventListener("click", () => { type(key.dataset.type); monitor.focus({ preventScroll: true }); });
@@ -219,51 +230,96 @@ export async function machine(section) {
     });
 }
 
+// The numbers a PC keyboard sends: each row counts up from the number in front of it
+const ROWS = {
+    0x01: "Escape Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal Backspace Tab",
+    0x10: "KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight Enter ControlLeft",
+    0x1e: "KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Backquote ShiftLeft Backslash",
+    0x2c: "KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash ShiftRight NumpadMultiply AltLeft Space CapsLock",
+    0x3b: "F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 NumLock ScrollLock",
+    0x47: "Numpad7 Numpad8 Numpad9 NumpadSubtract Numpad4 Numpad5 Numpad6 NumpadAdd Numpad1 Numpad2 Numpad3 Numpad0 NumpadDecimal",
+    0x56: "IntlBackslash F11 F12"
+};
+// These came with a later keyboard, and send 0xe0 first
+const LATER = {
+    NumpadEnter: 0x1c, ControlRight: 0x1d, NumpadDivide: 0x35, AltRight: 0x38, Home: 0x47, ArrowUp: 0x48, PageUp: 0x49, ArrowLeft: 0x4b,
+    ArrowRight: 0x4d, End: 0x4f, ArrowDown: 0x50, PageDown: 0x51, Insert: 0x52, Delete: 0x53, MetaLeft: 0x5b, MetaRight: 0x5c, ContextMenu: 0x5d
+};
+const SCANCODES = new Map([
+    ...Object.entries(ROWS).flatMap(([first, keys]) => keys.split(" ").map((key, i) => [key, [Number(first) + i]])),
+    ...Object.entries(LATER).map(([key, code]) => [key, [0xe0, code]])
+]);
+
 /** The visitor's mouse and keyboard, plugged into the machine */
-function connect(monitor, canvas, emulator, width, height) {
-    const { bus } = emulator;
+function connect(monitor, canvas, pc, width, height) {
+    /* The mouse */
     const held = [false, false, false];
+    let at, moving = 0;
+    const point = () => {
+        clearTimeout(moving);
+        moving = 0;
+        pc.tell("point", at);
+    };
     const move = ({ clientX, clientY }) => {
         const { left, top, width: w, height: h } = canvas.getBoundingClientRect();
         const within = (value, size) => Math.max(0, Math.min(size - 1, Math.round(value * size)));
-        bus.send("mouse-absolute", [within((clientX - left) / w, width), within((clientY - top) / h, height), width, height]);
-        bus.send("mouse-delta", [1, 0]); // the position is only read when the mouse says that it moved
+        at = [within((clientX - left) / w, width), within((clientY - top) / h, height)];
     };
     const press = (event, down) => {
         if (event.button > 2) return;
         event.preventDefault();
         move(event);
+        point();
         held[event.button] = down;
-        bus.send("mouse-click", [...held]);
+        pc.tell("buttons", held);
     };
-    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointermove", (event) => {
+        move(event);
+        moving ||= setTimeout(point, MOUSE);
+    });
     canvas.addEventListener("pointerdown", (event) => {
         canvas.setPointerCapture(event.pointerId);
         monitor.focus({ preventScroll: true });
         press(event, true);
     });
     canvas.addEventListener("pointerup", (event) => press(event, false));
-    canvas.addEventListener("pointercancel", () => bus.send("mouse-click", held.fill(false)));
+    canvas.addEventListener("pointercancel", () => pc.tell("buttons", held.fill(false)));
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
     // The wheel turns the page until the machine has been clicked
     canvas.addEventListener("wheel", (event) => {
         if (document.activeElement !== monitor) return;
         event.preventDefault();
-        bus.send("mouse-wheel", [-Math.sign(event.deltaY), 0]);
+        pc.tell("wheel", -Math.sign(event.deltaY));
     }, { passive: false });
 
-    monitor.addEventListener("focus", () => emulator.keyboard_set_enabled(true));
-    monitor.addEventListener("blur", () => {
-        emulator.keyboard_set_enabled(false);
-        dispatchEvent(new Event("blur")); // v86 lets go of the keys that are down when the window loses the focus
-    });
-    // While the machine has the keyboard even Tab belongs to it, so there has to be a way out
-    monitor.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape" || !event.shiftKey) return;
-        event.stopPropagation();
+    /* The keyboard, which belongs to the machine while its screen has the focus */
+    const down = new Set();
+    const send = (key, up) => {
+        if (up && !down.delete(key)) return;
+        if (!up) down.add(key);
+        const code = [...SCANCODES.get(key)];
+        if (up) code[code.length - 1] |= 0x80;
+        pc.tell("keys", code);
+    };
+    const onKey = (event) => {
+        if (event.target !== monitor) return; // a button over the screen has the focus
+        const { type, code, altKey, ctrlKey, shiftKey } = event, up = type === "keyup";
+        // Even Tab goes to the machine, so there has to be a way out
+        if (code === "Escape" && shiftKey && !up) {
+            event.preventDefault();
+            monitor.blur();
+            return;
+        }
+        // The tools of the browser stay within reach, and what is not on a PC keyboard is left alone
+        if (!SCANCODES.has(code) || (ctrlKey && shiftKey && ["KeyI", "KeyJ", "KeyK"].includes(code))) return;
         event.preventDefault();
-        monitor.blur();
-    });
+        if (!altKey) send("AltLeft", true); // some browsers do not say when it is let go
+        if (code === "AltRight" && event.getModifierState("AltGraph")) send("ControlLeft", true); // Windows presses it along with AltGr
+        send(code, up);
+    };
+    monitor.addEventListener("keydown", onKey);
+    monitor.addEventListener("keyup", onKey);
+    monitor.addEventListener("blur", () => { for (const key of [...down]) send(key, true); });
 }
 
 for (const section of document.querySelectorAll(".machine")) machine(section);

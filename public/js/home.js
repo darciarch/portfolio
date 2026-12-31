@@ -2,6 +2,7 @@ import { Loom, Edge } from "./loom.js";
 import { Traffic } from "./traffic-sim.js";
 import { drawDesign, SAMPLE_YARNS } from "./design.js";
 import { nudge } from "./bar.js";
+import { colourPicker } from "./picker.js";
 import { track, clamp, ease, still, reveal, words, count } from "./scrolly.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -14,10 +15,18 @@ const yarn = (name) => getComputedStyle(root).getPropertyValue(`--${name}`).trim
 /* The carpet, and weaving into it */
 const loom = new Loom($("#loom"), { fill: true });
 const yarns = $$(".yarn");
-yarns.forEach((button, i) => button.addEventListener("click", () => {
-    loom.yarn = i;
+const pick = (button) => {
+    loom.yarn = button.style.getPropertyValue("--c");
     yarns.forEach((other) => other.setAttribute("aria-pressed", other === button));
-}));
+};
+yarns.forEach((button) => button.addEventListener("click", () => pick(button)));
+pick(yarns[0]);
+// The last one opens a panel and takes whatever colour is mixed there
+const own = $("#own");
+colourPicker(own, $("#mixer"), (hex) => {
+    own.style.setProperty("--c", hex);
+    pick(own);
+});
 $("#unpick").addEventListener("click", () => loom.unpick());
 $("#save").addEventListener("click", () => {
     const link = document.createElement("a");

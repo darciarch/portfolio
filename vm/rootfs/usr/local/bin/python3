@@ -1,0 +1,12 @@
+#!/bin/sh
+# The shell asks for the list of wallpapers whenever their picker opens, and loading numpy for it takes seconds here.
+# As long as no picture came or went, the answer is the one it got before.
+case $1 in
+    */wallpapers.py)
+        list=$XDG_RUNTIME_DIR/wallpapers
+        if ! [ -s "$list" ] || [ "$2" -nt "$list" ]; then
+            /usr/bin/python3 "$@" > "$list.new" && mv "$list.new" "$list" || exit
+        fi
+        exec cat "$list" ;;
+esac
+exec /usr/bin/python3 "$@"

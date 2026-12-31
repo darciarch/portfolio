@@ -1,3 +1,4 @@
 #!/bin/sh
-# kitty needs a graphics card, so a lighter program opens in its place
-exec foot "$@"
+# kitty needs a graphics card, so a lighter program opens in its place. One foot draws every terminal. It starts with
+# the desktop, so a new window only has to be asked for, and does not cost the memory of another program.
+footclient --no-wait --app-id=foot "$@" 2> /dev/null || exec foot "$@"

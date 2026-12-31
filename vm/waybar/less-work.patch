@@ -1,0 +1,97 @@
+diff --git a/include/modules/custom.hpp b/include/modules/custom.hpp
+index dbdcb69..e261a78 100644
+--- a/include/modules/custom.hpp
++++ b/include/modules/custom.hpp
+@@ -2,6 +2,7 @@
+ 
+ #include <fmt/format.h>
+ 
++#include <atomic>
+ #include <csignal>
+ #include <memory>
+ #include <string>
+@@ -33,6 +34,8 @@ class Custom : public AIconLabel {
+   void handleEvent();
+   bool handleScroll(GdkEventScroll* e) override;
+   bool handleToggle(GdkEventButton* const& e) override;
++  bool handleMouseEnter(GdkEventCrossing* const& e) override;
++  bool handleMouseLeave(GdkEventCrossing* const& e) override;
+ 
+   const std::string name_;
+   const std::string output_name_;
+@@ -51,6 +54,7 @@ class Custom : public AIconLabel {
+   util::JsonParser parser_;
+   std::unique_ptr<util::command::LineStream> continuous_stream_;
+   sigc::connection restart_connection_;
++  std::atomic<bool> pointed_{false};  // whether the pointer is on this module
+ 
+   util::SleeperThread thread_;
+ };
+diff --git a/src/client.cpp b/src/client.cpp
+index d09de5b..989ac3d 100644
+--- a/src/client.cpp
++++ b/src/client.cpp
+@@ -350,6 +350,8 @@ int waybar::Client::main(int argc, char* argv[]) {
+   if (!GDK_IS_WAYLAND_DISPLAY(gdk_display->gobj())) {
+     throw std::runtime_error("Bar need to run under Wayland");
+   }
++  // The config has one animation, and it never ends. Drawing it took a third of the emulated processor.
++  Gtk::Settings::get_default()->property_gtk_enable_animations() = false;
+   wl_display = gdk_wayland_display_get_wl_display(gdk_display->gobj());
+   config.load(config_opt);
+   if (!portal) {
+diff --git a/src/modules/custom.cpp b/src/modules/custom.cpp
+index 836a0d7..cff59f6 100644
+--- a/src/modules/custom.cpp
++++ b/src/modules/custom.cpp
+@@ -3,6 +3,7 @@
+ #include <spdlog/spdlog.h>
+ 
+ #include <cerrno>
++#include <mutex>
+ #include <stdexcept>
+ #include <utility>
+ 
+@@ -66,6 +67,11 @@ void waybar::modules::Custom::delayWorker() {
+       it = this->pid_children_.erase(it);
+     }
+ 
++    // One script at a time: there is one processor, and one of the scripts measures how busy it is. The wait has an end
++    // because a thread that is stopped halfway does not give the turn back.
++    static std::timed_mutex turn;
++    std::unique_lock<std::timed_mutex> mine{turn, std::chrono::seconds(10)};
++
+     bool can_update = true;
+     if (config_["exec-if"].isString()) {
+       output_ = util::command::execNoRead(config_["exec-if"].asString());
+@@ -80,7 +86,11 @@ void waybar::modules::Custom::delayWorker() {
+       }
+       dp.emit();
+     }
+-    thread_.sleep_for(interval_);
++    // Starting a program is slow on an emulated processor, and most of what these scripts find out only shows in
++    // the tooltip. So they keep to their interval while the pointer is here, and otherwise run once a minute.
++    if (mine) mine.unlock();
++    const std::chrono::milliseconds minute{60000};
++    thread_.sleep_for(pointed_ || interval_ > minute ? interval_ : minute);
+   };
+ }
+ 
+@@ -191,6 +201,17 @@ bool waybar::modules::Custom::handleToggle(GdkEventButton* const& e) {
+   return ret;
+ }
+ 
++bool waybar::modules::Custom::handleMouseEnter(GdkEventCrossing* const& e) {
++  pointed_ = true;
++  if (interval_.count() > 0) thread_.wake_up();
++  return AIconLabel::handleMouseEnter(e);
++}
++
++bool waybar::modules::Custom::handleMouseLeave(GdkEventCrossing* const& e) {
++  pointed_ = false;
++  return AIconLabel::handleMouseLeave(e);
++}
++
+ auto waybar::modules::Custom::update() -> void {
+   // Hide label if output is empty
+   if ((config_["exec"].isString() || config_["exec-if"].isString()) &&

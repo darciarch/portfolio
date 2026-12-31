@@ -38,6 +38,13 @@ const noise = (a, b) => {
     return n - Math.floor(n);
 };
 
+/** A few shades of one colour, written as #rrggbb, from dark to light */
+const spin = (hex) => {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return [-.09, -.045, 0, .04, .075].map((shift) =>
+        `rgb(${rgb.map((v) => Math.round(shift < 0 ? v * (1 + shift) : v + (255 - v) * shift)).join(" ")})`);
+};
+
 export class Loom {
     /** With fill, the carpet covers whatever height the page gives the canvas, centred both ways.
         An Edge shows as many rows of the field above its border as above says. */
@@ -47,8 +54,9 @@ export class Loom {
         this.above = above;
         this.top = 0;
         this.context = canvas.getContext("2d");
-        this.yarn = ACCENT;
-        this.edits = new Map(); // "distance from centre x,y" -> yarn, so mirroring is free
+        this.yarn = null; // what visitors tie with: a colour of its own, as #rrggbb, that no change of carpet dyes over
+        this.edits = new Map(); // "distance from centre x,y" -> that colour, so mirroring is free
+        this.shades = new Map(); // of the five yarns, by number, and of every colour tied by hand
         this.dye();
         this.measure();
         this.weave();
@@ -83,11 +91,7 @@ export class Loom {
     dye() {
         const style = getComputedStyle(document.documentElement);
         this.colours = YARNS.map((name) => style.getPropertyValue(`--${name}`).trim());
-        this.shades = this.colours.map((hex) => {
-            const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-            return [-.09, -.045, 0, .04, .075].map((shift) =>
-                `rgb(${rgb.map((v) => Math.round(shift < 0 ? v * (1 + shift) : v + (255 - v) * shift)).join(" ")})`);
-        });
+        this.colours.forEach((hex, yarn) => this.shades.set(yarn, spin(hex)));
     }
 
     measure() {
@@ -172,7 +176,7 @@ export class Loom {
         const abrash = Math.sin(y * .21) * .9 + Math.sin(y * .077 + 2) * .8;
         const shade = Math.max(0, Math.min(4, Math.round(2 + abrash + (noise(x, y) - .5) * 1.8)));
         const gap = size >= 8 ? Math.max(1, Math.round(size / 11)) : 0;
-        context.fillStyle = this.shades[this.yarnAt(x, y)][shade];
+        context.fillStyle = this.shades.get(this.yarnAt(x, y))[shade];
         context.fillRect(left + x * size, top + y * size, size - gap, size - gap);
         if (size >= 14) {
             context.fillStyle = "rgb(0 0 0 / .13)";
@@ -220,6 +224,7 @@ export class Loom {
         if (x < 0 || y < 0 || x >= this.columns || y >= this.rows) return;
         const dx = Math.abs(x - (this.columns - 1) / 2);
         const dy = Math.abs(y - (this.rows - 1) / 2);
+        if (!this.shades.has(this.yarn)) this.shades.set(this.yarn, spin(this.yarn));
         this.edits.set(`${dx},${dy}`, this.yarn);
         for (const column of new Set([x, this.columns - 1 - x])) {
             for (const row of new Set([y, this.rows - 1 - y])) this.knot(column, row);
@@ -232,8 +237,10 @@ export class Loom {
     }
 
     /** The carpet as KnotVision writes it: an 8-bit indexed BMP, index 0 black and unused,
-        the yarns from 1, reed 40 and density 50 as points per metre. */
+        the yarns from 1 with the colours tied by hand after them, reed 40 and density 50 as points per metre. */
     bmp() {
+        const yarns = [...YARNS.keys(), ...new Set(this.edits.values())];
+        const numbers = new Map(yarns.map((yarn, i) => [yarn, i + 1]));
         const stride = Math.ceil(this.columns / 4) * 4;
         const offset = 14 + 40 + 1024;
         const bytes = new Uint8Array(offset + stride * this.rows);
@@ -249,13 +256,13 @@ export class Loom {
         view.setUint32(34, stride * this.rows, true);
         view.setInt32(38, 400, true);
         view.setInt32(42, 500, true);
-        this.colours.forEach((hex, i) => {
-            const value = parseInt(hex.slice(1), 16);
+        yarns.forEach((yarn, i) => {
+            const value = parseInt((this.colours[yarn] ?? yarn).slice(1), 16);
             view.setUint32(14 + 40 + (i + 1) * 4, value, true); // little endian: blue, green, red, 0
         });
         for (let y = 0; y < this.rows; y++) {
             const line = offset + (this.rows - 1 - y) * stride;
-            for (let x = 0; x < this.columns; x++) bytes[line + x] = this.yarnAt(x, y) + 1;
+            for (let x = 0; x < this.columns; x++) bytes[line + x] = numbers.get(this.yarnAt(x, y));
         }
         return new Blob([bytes], { type: "image/bmp" });
     }

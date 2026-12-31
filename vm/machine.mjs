@@ -1,12 +1,14 @@
 // The PC that snapshot.mjs starts and that the page goes on with. A snapshot only fits a machine with the same parts.
 import fs from "node:fs";
 
-export const MACHINE = { width: 1280, height: 720, memory: 768 * 1048576, video: 8 * 1048576 };
+// All of the memory is taken from the visitor's computer as soon as the page opens, whether Linux uses it or not.
+export const MACHINE = { width: 1280, height: 720, memory: 384 * 1048576, video: 8 * 1048576 };
 
 const KERNEL = [
     "console=ttyS0 root=/dev/sda rootfstype=ext4 rootflags=noatime rw modules=sd-mod,ext4",
-    // Nothing in here needs protection from anything else in here, and what is freed compresses best as zeros
-    "mitigations=off init_on_free=1 tsc=reliable nowatchdog random.trust_cpu=on",
+    // Nothing in here needs protection from anything else in here, and every check costs the visitor's processor time
+    "mitigations=off init_on_alloc=0 init_on_free=0 randomize_kstack_offset=off cgroup_disable=memory",
+    "tsc=reliable nowatchdog random.trust_cpu=on",
     `bochs.defx=${MACHINE.width} bochs.defy=${MACHINE.height}`
 ].join(" ");
 

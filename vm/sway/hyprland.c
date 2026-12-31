@@ -265,6 +265,12 @@ static int lua_exec(lua_State *state) {
 	pid_t child = fork();
 	if (child == 0) {
 		setsid();
+		// The machine has little memory. When it runs out, this program has to go, and not the desktop.
+		int score = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
+		if (score >= 0) {
+			dprintf(score, "500");
+			close(score);
+		}
 		if (ctx) {
 			setenv("XDG_ACTIVATION_TOKEN", launcher_ctx_get_token_name(ctx), 1);
 		}

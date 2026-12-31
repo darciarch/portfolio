@@ -43,6 +43,8 @@ RUN apk add --no-cache gtkmm3-dev gtk-layer-shell-dev jsoncpp-dev spdlog-dev fmt
     wayland-protocols upower-dev wireplumber-dev pipewire-dev eudev-dev tzdata linux-headers
 ARG WAYBAR=3672eee03a6abfe883310b92ddbcf3300ae43b2d
 RUN git init -q /src && cd /src && git fetch -q --depth 1 https://github.com/Alexays/Waybar $WAYBAR && git checkout -q FETCH_HEAD
+COPY waybar/ /patch/
+RUN patch -d /src -p1 < /patch/less-work.patch
 RUN cd /src && meson setup /build --prefix=/usr --sysconfdir=/etc --buildtype=release -Dauto_features=disabled \
     -Dwireplumber=enabled -Dpipewire=enabled -Dupower_glib=enabled -Dlibudev=enabled -Dniri=false -Dmango=false \
     -Dlogin-proxy=false && meson compile -C /build

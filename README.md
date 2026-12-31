@@ -33,6 +33,6 @@ The files of the machine are too large for the repository. `vm/build.sh` makes t
 
 The code is released under the [MIT Licence](LICENSE).
 
-The changes to sway and Quickshell in `vm/` are patches to those projects and fall under their licences. The machine itself is made of the packages of Alpine Linux, each under its own licence.
+The changes to sway, Quickshell and Waybar in `vm/` are patches to those projects and fall under their licences. The machine itself is made of the packages of Alpine Linux, each under its own licence.
 
 The fonts in `public/fonts/` are not covered by it: each keeps its own licence, listed in [`public/fonts/LICENSES.txt`](public/fonts/LICENSES.txt).

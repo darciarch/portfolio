@@ -42,7 +42,7 @@ if (isMainThread) {
     const { out, folder, desktop, first, step, pieces } = workerData;
     let written = 0;
     if (desktop) {
-        const small = squeeze(fs.readFileSync(`${out}${desktop}.state`), 19);
+        const small = squeeze(fs.readFileSync(`${out}${desktop}.state`), 22);
         for (let at = 0, i = 0; at < small.length; at += PART, i++) fs.writeFileSync(`${folder}${desktop}-${i}.zst`, small.subarray(at, at + PART));
         written = small.length;
     } else {

@@ -30,11 +30,20 @@
     <div class="loom-tools" role="group" aria-label="Weave into the carpet">
         <p>Draw on the carpet. Every knot you tie is mirrored.</p>
         <div class="yarns" role="group" aria-label="Yarn">
-            <button class="yarn" style="--c:var(--field)" aria-label="Field colour" aria-pressed="false"></button>
-            <button class="yarn" style="--c:var(--deep)" aria-label="Dark" aria-pressed="false"></button>
-            <button class="yarn" style="--c:var(--light)" aria-label="Light" aria-pressed="false"></button>
-            <button class="yarn" style="--c:var(--accent)" aria-label="Accent" aria-pressed="true"></button>
-            <button class="yarn" style="--c:var(--second)" aria-label="Second accent" aria-pressed="false"></button>
+            <button class="yarn" style="--c:#39e639" aria-label="Green" aria-pressed="true"></button>
+            <button class="yarn" style="--c:#ffe600" aria-label="Yellow" aria-pressed="false"></button>
+            <button class="yarn" style="--c:#ff2d2d" aria-label="Red" aria-pressed="false"></button>
+            <button class="yarn" style="--c:#ff3ec8" aria-label="Pink" aria-pressed="false"></button>
+            <button class="yarn" style="--c:#8a3ffc" aria-label="Violet" aria-pressed="false"></button>
+            <button class="yarn" style="--c:#2563ff" aria-label="Blue" aria-pressed="false"></button>
+            <span class="own">
+                <button class="yarn" id="own" style="--c:#00e5c3" aria-label="Your own colour" title="Your own colour" aria-pressed="false" aria-expanded="false" aria-controls="mixer"></button>
+                <div class="mixer" id="mixer" role="group" aria-label="Mix your own colour" hidden>
+                    <div class="shades" role="slider" tabindex="0" aria-label="Strength and brightness" aria-valuemin="0" aria-valuemax="100"></div>
+                    <input class="hue" type="range" min="0" max="360" step="1" aria-label="Hue">
+                    <label><span>Colour code</span> <input class="code" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+                </div>
+            </span>
         </div>
         <button class="tool" id="unpick">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>

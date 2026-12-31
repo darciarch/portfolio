@@ -9,6 +9,9 @@ chmod 755 /run
 mount -t cgroup2 cgroup2 /sys/fs/cgroup
 mount -o remount,rw /
 hostname loom
+# Linux counts its memory every second and writes to its disk every five, and each time wakes the visitor's processor
+echo 120 > /proc/sys/vm/stat_interval
+echo 6000 > /proc/sys/vm/dirty_writeback_centisecs
 
 modprobe -a psmouse bochs snd-dummy evdev uinput laptop
 modprobe mac80211_hwsim radios=2

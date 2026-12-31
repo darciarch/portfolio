@@ -1,6 +1,6 @@
 /* The home page: a woven carpet, a few words about me, then one chapter per project.
    Big condensed capitals for the headlines, cards with hard shadows, and sections that meet in
-   stepped knots instead of straight lines. Every colour is still one of the five yarns. */
+   stepped knots instead of straight lines. Every colour is still one of the five yarns, except the ones visitors draw with. */
 
 :root {
     --pad: clamp(72px, 8.5vw, 136px);
@@ -52,15 +52,59 @@ h2 { font-size: clamp(36px, 5vw, 80px); line-height: .88; }
 }
 main > section, .foot { background: var(--bg); color: var(--ink); transition: background-color .5s, color .5s; }
 
-/* The carpet, with the bar floating over its border, and the yarns to weave with right underneath */
+/* The carpet, with the bar floating over its border, and the colours to weave with right underneath. Those are not
+   taken from the carpet, or what a visitor draws would get lost in its pattern. */
 .hero { --bg: var(--deep); --ink: var(--light); --hi: var(--hi-deep); color-scheme: dark; }
 #loom { width: 100%; height: min(clamp(400px, 37vw, 700px), 100svh - 96px); touch-action: pan-y; cursor: crosshair; }
 .loom-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px var(--gutter); }
 .loom-tools p { margin-right: auto; font-size: 15px; opacity: .8; }
-.yarns { display: flex; gap: 8px; padding: 0 8px; }
+.yarns { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 8px; }
 .yarn { width: 28px; height: 28px; padding: 0; border: 2px solid var(--light); border-radius: 50%; background: var(--c); cursor: pointer; transition: scale .15s; }
 .yarn:hover { scale: 1.12; }
 .yarn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--deep), 0 0 0 5px var(--light); }
+/* A colour of your own: the one mixed last, in a ring of all the others */
+.own { position: relative; display: grid; }
+.own .yarn { border: 5px solid transparent; background: linear-gradient(var(--c) 0 0) padding-box, conic-gradient(#f33, #fd0, #3d3, #0cf, #54f, #f3c, #f33) border-box; }
+/* The panel to mix it in (picker.js), which grows out of the button. --c is the colour, --hue its hue at full strength. */
+.mixer {
+    --thumb: 22px; --pure: hsl(var(--hue) 100% 50%);
+    position: absolute; z-index: 10; top: calc(100% + 12px); display: grid; gap: 14px; width: 268px; padding: 14px; border-radius: 18px;
+    background: color-mix(in srgb, var(--ink) 9%, var(--bg)); color: var(--ink);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 28px 60px -16px rgb(0 0 0 / .75);
+    transform-origin: var(--from) 0; animation: unfold .28s cubic-bezier(.2, .75, .1, 1);
+}
+.mixer.above { /* its shadow would fall on the colours below it */
+    top: auto; bottom: calc(100% + 12px); transform-origin: var(--from) 100%;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 -8px 40px -8px rgb(0 0 0 / .6);
+}
+@keyframes unfold { from { opacity: 0; scale: .9; } }
+.shades {
+    position: relative; height: 168px; border-radius: 10px; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none;
+    background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--pure);
+}
+.shades::after {
+    content: ""; box-sizing: border-box; position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: var(--thumb); height: var(--thumb);
+    translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 2px 8px rgb(0 0 0 / .45);
+}
+/* The rainbow ends half a thumb before the ends of the track, so that the thumb always stands on its own hue */
+.hue {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 14px; margin: 4px 0; border-radius: 7px; cursor: pointer;
+    background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) center / calc(100% - var(--thumb)) 100% no-repeat #f00;
+}
+.hue::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 3px solid #fff; border-radius: 50%; background: var(--pure); box-shadow: 0 2px 8px rgb(0 0 0 / .45); }
+.hue::-moz-range-track { background: none; }
+.hue::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 3px solid #fff; border-radius: 50%; background: var(--pure); box-shadow: 0 2px 8px rgb(0 0 0 / .45); }
+.mixer label {
+    position: relative; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 8px; border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 9%, transparent); cursor: text; transition: background-color .2s;
+}
+.mixer label:is(:hover, :focus-within) { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.mixer label::before { content: ""; flex: none; width: 28px; height: 28px; border-radius: 7px; background: var(--c); }
+.mixer label span { margin-right: auto; font-size: 14px; opacity: .8; }
+.mixer label::after { content: "#"; order: 1; font: 16px/1 var(--mono); opacity: .55; }
+.code { order: 2; width: 6.3ch; margin-left: -8px; padding: 0; border: 0; background: none; color: inherit; font: 16px/1 var(--mono); text-transform: uppercase; }
+.code:focus { outline: none; }
+.mixer label:focus-within { box-shadow: 0 0 0 2px var(--hi); }
 .tool {
     display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 10px; border: 0; border-radius: 10px;
     background: color-mix(in srgb, var(--light) 12%, transparent); color: inherit; font: 500 15px var(--text); cursor: pointer;

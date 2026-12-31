@@ -34,7 +34,7 @@ async function until(what, command, limit = 180000) {
 }
 
 /** Waits until the machine has little to do. */
-async function calm(below = desktop === "shell" ? 8 : 80, limit = 12000) {
+async function calm(below = 10, limit = 12000) {
     for (let quiet = 0, since = Date.now(); quiet < 3 && Date.now() - since < limit;) {
         const before = emulator.get_instruction_counter();
         await wait(1000);
@@ -71,13 +71,13 @@ await until("the Wi-Fi", "nmcli -t device | grep -q wlo1:wifi:connected: && echo
 if (desktop === "shell") {
     await until("the shell", `grep -q "Configuration Loaded" /tmp/quickshell.log && echo yes`);
     await calm();
-    for (const [workspace, program] of [[2, "kitty"], [3, "obsidian"], [5, "dolphin"]]) {
+    for (const [workspace, program] of [[2, "kitty"], [3, "kitty"]]) {
         await sh(`page run "[workspace ${workspace} silent] ${program}"`);
         await until(`${program} on workspace ${workspace}`, `swaymsg -s /run/user/1000/sway-ipc.* -t get_workspaces | grep -q '"num": ${workspace}' && echo yes`);
         await calm();
     }
     // A window only gets its size once its workspace has been on screen
-    for (const workspace of [2, 3, 5, 1]) {
+    for (const workspace of [2, 3, 1]) {
         await sh(`page workspace ${workspace}`);
         await wait(1500);
         await calm(20, 6000);
@@ -92,15 +92,21 @@ if (desktop === "shell") {
     await until("Waybar", `pgrep -x waybar > /dev/null && nice sleep 5 && echo yes`);
     await calm();
     await sh("page run kitty");
-    await wait(3000);
+    // The scripts of the bar run once a minute, and what they found out while everything was starting should be gone
+    await wait(70000);
     await calm();
 }
 // Files that were read once would make up a third of the snapshot. The programs that run keep what they use of theirs.
 await sh("sync; echo 3 > /proc/sys/vm/drop_caches");
 await calm();
+// Memory that is free still holds what was in it last, and a snapshot leaves out only what is zero. So a file of zeros
+// takes nearly all of it for a moment.
+await sh(`mount -t tmpfs -o size=100% zeros /mnt && head -c "$(awk '/^MemFree/ { print int($2 / 1024) - 12 }' /proc/meminfo)M" /dev/zero > /mnt/zeros; umount /mnt`);
+await calm();
 // The clocks in the bars look again when the minute is over. That should happen just after the page has set the time.
 while (!/^5[5-7]$/m.test(await sh("date +%S"))) await wait(500);
 fs.writeFileSync(`${out}${desktop}.png`, picture());
 fs.writeFileSync(`${out}${desktop}.state`, new Uint8Array(await emulator.save_state()));
-console.log(desktop, (await sh("free -m | sed -n 2p; pgrep -c .")).trim());
+// What to look at first when the snapshot has grown
+console.log(desktop, (await sh("free -m; ps -eo rss,comm --sort=-rss | head -n 16")).trim());
 process.exit(0);
