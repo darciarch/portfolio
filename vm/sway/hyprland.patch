@@ -1,0 +1,178 @@
+diff --git a/protocols/meson.build b/protocols/meson.build
+index a1cb353..e91fd0c 100644
+--- a/protocols/meson.build
++++ b/protocols/meson.build
+@@ -13,6 +13,9 @@ protocols = [
+ 	wl_protocol_dir / 'unstable/xdg-output/xdg-output-unstable-v1.xml',
+ 	'wlr-layer-shell-unstable-v1.xml',
+ 	'wlr-output-power-management-unstable-v1.xml',
++	'hyprland-focus-grab-v1.xml',
++	'hyprland-toplevel-mapping-v1.xml',
++	'wlr-foreign-toplevel-management-unstable-v1.xml',
+ ]
+ 
+ wl_protos_src = []
+diff --git a/sway/config/output.c b/sway/config/output.c
+index 6d6afdc..854476a 100644
+--- a/sway/config/output.c
++++ b/sway/config/output.c
+@@ -12,6 +12,7 @@
+ #include <wlr/types/wlr_output.h>
+ #include <wlr/types/wlr_output_swapchain_manager.h>
+ #include <xf86drm.h>
++#include "hyprland.h"
+ #include "sway/config.h"
+ #include "sway/desktop/transaction.h"
+ #include "sway/input/cursor.h"
+@@ -1180,7 +1181,11 @@ static void handle_swaybg_client_destroy(struct wl_listener *listener,
+ 
+ static bool _spawn_swaybg(char **command) {
+ 	if (config->swaybg_client != NULL) {
+-		wl_client_destroy(config->swaybg_client);
++		struct wl_client *old = config->swaybg_client;
++		wl_list_remove(&config->swaybg_client_destroy.link);
++		wl_list_init(&config->swaybg_client_destroy.link);
++		config->swaybg_client = NULL;
++		background_leaves(old);
+ 	}
+ 	int sockets[2];
+ 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) != 0) {
+diff --git a/sway/desktop/layer_shell.c b/sway/desktop/layer_shell.c
+index c8f4859..aef5cb1 100644
+--- a/sway/desktop/layer_shell.c
++++ b/sway/desktop/layer_shell.c
+@@ -9,6 +9,7 @@
+ #include <wlr/types/wlr_subcompositor.h>
+ #include <wlr/types/wlr_xdg_shell.h>
+ #include "log.h"
++#include "hyprland.h"
+ #include "sway/scene_descriptor.h"
+ #include "sway/desktop/transaction.h"
+ #include "sway/input/cursor.h"
+@@ -283,6 +284,10 @@ static void handle_map(struct wl_listener *listener, void *data) {
+ 	struct wlr_layer_surface_v1 *layer_surface =
+ 				surface->scene->layer_surface;
+ 
++	if (layer_surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND) {
++		background_shown();
++	}
++
+ 	// focus on new surface
+ 	if (layer_surface->current.keyboard_interactive &&
+ 			(layer_surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY ||
+diff --git a/sway/input/cursor.c b/sway/input/cursor.c
+index fc0f11f..f500551 100644
+--- a/sway/input/cursor.c
++++ b/sway/input/cursor.c
+@@ -16,6 +16,7 @@
+ #include <wlr/types/wlr_xcursor_manager.h>
+ #include <wlr/util/region.h>
+ #include "config.h"
++#include "hyprland.h"
+ #include "log.h"
+ #include "util.h"
+ #include "sway/commands.h"
+@@ -356,6 +357,9 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
+ 		time_msec = get_current_time_in_msec();
+ 	}
+ 
++	if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
++		hyprland_pointer_pressed(cursor->seat);
++	}
+ 	seatop_button(cursor->seat, time_msec, device, button, state);
+ }
+ 
+@@ -988,7 +992,7 @@ void cursor_set_image(struct sway_cursor *cursor, const char *image,
+ 	cursor->hotspot_x = cursor->hotspot_y = 0;
+ 	cursor->image_client = client;
+ 
+-	if (cursor->hidden) {
++	if (page_cursor(image) || cursor->hidden) {
+ 		return;
+ 	}
+ 
+@@ -1012,7 +1016,7 @@ void cursor_set_image_surface(struct sway_cursor *cursor,
+ 	cursor->hotspot_y = hotspot_y;
+ 	cursor->image_client = client;
+ 
+-	if (cursor->hidden) {
++	if (page_cursor(NULL) || cursor->hidden) {
+ 		return;
+ 	}
+ 
+diff --git a/sway/ipc-server.c b/sway/ipc-server.c
+index b934bb5..409c978 100644
+--- a/sway/ipc-server.c
++++ b/sway/ipc-server.c
+@@ -19,6 +19,7 @@
+ #include "sway/desktop/transaction.h"
+ #include "sway/ipc-json.h"
+ #include "sway/ipc-server.h"
++#include "hyprland.h"
+ #include "sway/output.h"
+ #include "sway/server.h"
+ #include "sway/input/input-manager.h"
+@@ -294,6 +295,7 @@ static void ipc_send_event(const char *json_string, enum ipc_command_type event)
+ 
+ void ipc_event_workspace(struct sway_workspace *old,
+ 		struct sway_workspace *new, const char *change) {
++	hyprland_event_workspace(new, change);
+ 	if (!ipc_has_event_listeners(IPC_EVENT_WORKSPACE)) {
+ 		return;
+ 	}
+@@ -320,6 +322,7 @@ void ipc_event_workspace(struct sway_workspace *old,
+ }
+ 
+ void ipc_event_window(struct sway_container *window, const char *change) {
++	hyprland_event_window(window, change);
+ 	if (!ipc_has_event_listeners(IPC_EVENT_WINDOW)) {
+ 		return;
+ 	}
+diff --git a/sway/main.c b/sway/main.c
+index a943892..2d1c3a0 100644
+--- a/sway/main.c
++++ b/sway/main.c
+@@ -21,6 +21,7 @@
+ #include "sway/desktop/transaction.h"
+ #include "sway/tree/root.h"
+ #include "sway/ipc-server.h"
++#include "hyprland.h"
+ #include "ipc-client.h"
+ #include "log.h"
+ #include "stringop.h"
+@@ -354,6 +355,7 @@ int main(int argc, char **argv) {
+ 	}
+ 
+ 	ipc_init(&server);
++	hyprland_init();
+ 
+ 	setenv("WAYLAND_DISPLAY", server.socket, true);
+ 	if (!load_main_config(config_path, false, false)) {
+diff --git a/sway/meson.build b/sway/meson.build
+index cb03a4d..62bcaa7 100644
+--- a/sway/meson.build
++++ b/sway/meson.build
+@@ -1,5 +1,6 @@
+ sway_sources = files(
+ 	'commands.c',
++	'hyprland.c',
+ 	'config.c',
+ 	'criteria.c',
+ 	'decoration.c',
+@@ -235,6 +236,7 @@ sway_deps = [
+ 	xkbcommon,
+ 	xcb,
+ 	xcb_icccm,
++	dependency('lua5.4'),
+ ]
+ 
+ if wlroots_features['xwayland']
+@@ -248,7 +250,7 @@ endif
+ executable(
+ 	'sway',
+ 	sway_sources + wl_protos_src,
+-	include_directories: [sway_inc],
++	include_directories: [sway_inc, include_directories('.')],
+ 	dependencies: sway_deps,
+ 	link_with: [lib_sway_common],
+ 	install: true

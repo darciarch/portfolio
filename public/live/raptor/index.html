@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/live.css">
 <style>
-#app { flex: none; display: block; width: 100%; height: calc(100dvh - var(--bar)); margin-top: clamp(28px, 4vw, 56px); border: 0; background: #0a0a0a; }
+#app { flex: none; display: block; width: 100%; height: calc(100dvh - var(--bar-room)); margin-top: clamp(28px, 4vw, 56px); border: 0; background: #0a0a0a; }
 .start { display: grid; gap: 14px; justify-items: start; max-width: 68ch; }
 .step { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; }
 #percent { font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -56,7 +56,7 @@
             <span id="percent" aria-hidden="true">0%</span>
         </div>
         <div class="progress" id="bar" role="progressbar" aria-label="Loading Raptor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-        <small>The first visit downloads Python, pandas and Flask, about 25 MB. After that, most of it comes from your browser’s cache.</small>
+        <small>The first visit downloads Python, pandas and Flask, about 25 MB. Your browser keeps them, so the next visits do not download them again.</small>
         <button class="button" id="retry" hidden>Try again</button>
         <details><summary>Technical details</summary><pre class="log" id="log"></pre></details>
     </div>

@@ -1,0 +1,3 @@
+#!/bin/sh
+# kitty needs a graphics card, so a lighter program opens in its place
+exec foot "$@"

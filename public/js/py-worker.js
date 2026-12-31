@@ -1,10 +1,11 @@
 // Runs a project's own Python code in the visitor's browser. Started by python.js.
-import { PYODIDE } from "./pyodide.js";
+import { PYODIDE, fetchKept, isKept, markKept, forgetKept } from "./pyodide.js";
 
 let python;
 const progress = (text) => postMessage({ progress: text });
+self.fetch = fetchKept;
 
-/** Tells the page how many bytes have arrived so far. */
+/** Tells the page how many bytes have arrived so far, from the network or from the shelf. */
 function countDownloads() {
     const download = self.fetch;
     let loaded = 0, told = 0;
@@ -28,22 +29,29 @@ function countDownloads() {
 
 async function start({ repo, packages, wheels = [], harness, bytes }) {
     if (bytes) countDownloads();
-    progress("Loading Python");
+    const kept = await isKept(repo);
+    const load = kept ? "Opening" : "Downloading";
+    progress(`${load} Python`);
     const { loadPyodide } = await import(`${PYODIDE}pyodide.mjs`).catch(() => {
         throw new Error("Python could not be downloaded. Check your connection and try again.");
     });
     const log = (line) => postMessage({ log: line });
-    python = await loadPyodide({
-        indexURL: PYODIDE,
-        stdout: log,
-        stderr: log
-    });
+    try {
+        python = await loadPyodide({
+            indexURL: PYODIDE,
+            stdout: log,
+            stderr: log
+        });
 
-    progress(`Loading ${packages.join(", ")}`);
-    await python.loadPackage(wheels.length ? [...packages, "micropip"] : packages);
-    if (wheels.length) {
-        progress(`Installing ${wheels.join(", ")}`);
-        await python.pyimport("micropip").install(python.toPy(wheels));
+        progress(`${load} ${packages.join(", ")}`);
+        await python.loadPackage(wheels.length ? [...packages, "micropip"] : packages);
+        if (wheels.length) {
+            progress(`${kept ? "Opening" : "Installing"} ${wheels.join(", ")}`);
+            await python.pyimport("micropip").install(python.toPy(wheels));
+        }
+    } catch (error) {
+        if (kept) await forgetKept(); // whatever is wrong with the stored files, the next try downloads them afresh
+        throw error;
     }
 
     progress(`Fetching ${repo} from GitHub`);
@@ -58,6 +66,7 @@ async function start({ repo, packages, wheels = [], harness, bytes }) {
 
     progress("Starting");
     await python.runPythonAsync(await setup.text());
+    markKept(repo);
 }
 
 let ready;

@@ -1,0 +1,13 @@
+#!/bin/sh
+# What the web page around this machine asks it to do. The page types these commands into the root shell on the first
+# serial port, and hears back through the second one.
+export XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE=sway
+verb=$1
+shift
+case $verb in
+    # The clock stood still since the snapshot. It gets the visitor's local time, as every program here reckons in UTC.
+    time) date -s "@$1"; echo "$2" > /run/timezone ;;
+    run) hyprctl dispatch "hl.dsp.exec_cmd([[$*]])" ;;
+    keys) SWAYSOCK=$(echo $XDG_RUNTIME_DIR/sway-ipc.*) swaymsg "input type:keyboard xkb_layout $1" ;;
+    workspace) hyprctl dispatch "hl.dsp.focus({ workspace = $1 })" ;;
+esac > /dev/null 2>&1

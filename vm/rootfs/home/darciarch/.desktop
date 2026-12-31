@@ -1,0 +1,18 @@
+#!/bin/bash
+# What hyprland.lua starts on the real machine. The kernel command line says which of the two projects this one shows.
+pipewire > /tmp/pipewire.log 2>&1 &
+wireplumber > /tmp/wireplumber.log 2>&1 &
+# There is no password, which the page around the machine tells the visitor
+swayidle lock 'swaylock -f -c 1d1e29; echo locked > /dev/ttyS1; while pgrep -x swaylock; do sleep .3; done; echo unlocked > /dev/ttyS1' > /dev/null 2>&1 &
+for _ in {1..100}; do wpctl inspect @DEFAULT_AUDIO_SINK@ > /dev/null 2>&1 && break; sleep .2; done
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.6
+
+if grep -q desktop=waybar /proc/cmdline; then
+    # Its one animation never ends, and 60 pictures a second of it would keep the visitor's processor busy for nothing
+    swaymsg 'output * mode --custom 1280x720@30Hz' > /dev/null
+    swaync > /tmp/swaync.log 2>&1 &
+    until swaync-client -c -sw > /dev/null 2>&1; do sleep .5; done
+    waybar > /tmp/waybar.log 2>&1 &
+    exec ~/.config/waybar/scripts/workspace_bar_daemon.py
+fi
+exec quickshell > /tmp/quickshell.log 2>&1

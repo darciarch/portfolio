@@ -10,3 +10,7 @@
 
 /video/*
   Cache-Control: public, max-age=86400
+
+# Every build of the Linux machine has a folder of its own
+/vm/:build/*
+  Cache-Control: public, max-age=31536000, immutable

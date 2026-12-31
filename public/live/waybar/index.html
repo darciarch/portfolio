@@ -4,56 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waybar config live, darciarch</title>
-<meta name="description" content="A Catppuccin Mocha status bar for Hyprland, rebuilt for the browser from its original style sheet.">
+<meta name="description" content="A Catppuccin Mocha status bar for Hyprland, running for real: the files from GitHub, on a Linux machine in your browser.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/live.css">
-<link rel="stylesheet" href="waybar.css">
+<link rel="stylesheet" href="/css/vm.css">
 <script src="/js/carpets.js"></script>
 <script type="module" src="/js/bar.js"></script>
-<script type="module" src="waybar.js"></script>
+<script type="module" src="/js/vm.js"></script>
 </head>
 <body>
 <header class="bar deep">
     <a class="home" href="/home">darciarch</a>
-    <a class="out" href="https://github.com/darciarch">GitHub</a>
+    <a class="out" href="https://github.com/darciarch/Waybar-Config">Source</a>
 </header>
 <main class="project deep">
 <canvas class="edge" aria-hidden="true"></canvas>
 <header class="title">
     <div>
         <h1>Waybar config</h1>
-        <p>My status bar before I wrote a shell of my own, with the colours, sizes and click actions of the original. Waybar itself only runs on a Wayland desktop.</p>
+        <p>My status bar before I wrote a shell of my own. This is Waybar itself with the config from GitHub, on a Linux machine that runs in this tab.</p>
     </div>
     <div>
         <dl class="facts">
             <div><dt>Original</dt><dd>Waybar, CSS and shell scripts</dd></div>
-            <div><dt>This page</dt><dd>Rebuilt in JavaScript</dd></div>
+            <div><dt>This page</dt><dd>The same files, on Linux in your browser</dd></div>
         </dl>
         <a class="button quiet" href="https://github.com/darciarch/Waybar-Config">Source on GitHub</a>
     </div>
 </header>
-<section class="desktop" id="desktop">
-    <div class="waybar" id="waybar">
-        <div class="left">
-            <button class="module clock" id="clock"></button>
-            <span class="module battery" id="battery"></span>
-            <span class="module window" id="window"></span>
-        </div>
-        <div class="workspaces" id="workspaces" role="group" aria-label="Workspaces"></div>
-        <div class="right">
-            <button class="module backlight" id="backlight"></button>
-            <button class="module volume" id="volume"></button>
-            <button class="module uptime" id="uptime"></button>
-            <span class="module wifi" id="wifi"></span>
-            <button class="module profile" id="profile"></button>
-            <button class="module sysinfo" id="sysinfo"></button>
-            <button class="module swaync" id="swaync"></button>
-        </div>
+<section class="machine" data-desktop="waybar" data-still="Linux cannot run here at the moment. This is a picture of it.">
+    <div class="monitor" tabindex="0" role="application" aria-label="The screen of a Linux machine with the status bar. Shift and Escape give the keyboard back to the page.">
+        <img src="/img/vm-waybar.webp" alt="" width="1280" height="720">
     </div>
-    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-    <div class="client" id="client"></div>
-    <div class="dim" id="dim"></div>
+    <div class="keys">
+        <div class="buttons">
+            <button class="button" data-full>Full screen</button>
+            <button class="button quiet" data-type="page run kitty">Open a terminal</button>
+        </div>
+        <ul>
+            <li>Click the uptime to start a stopwatch, and right-click it to reset it.</li>
+            <li>Scroll over the speaker to change the volume, and click it to mute.</li>
+            <li>Rest the pointer on the clock for a calendar.</li>
+            <li>Click the bell for the notifications.</li>
+            <li>With the screen clicked, <kbd>Alt</kbd> <kbd>1</kbd> to <kbd>9</kbd> changes the workspace, <kbd>Alt</kbd> <kbd>Enter</kbd> opens a terminal and <kbd>Alt</kbd> <kbd>Q</kbd> closes a window. <kbd>Shift</kbd> <kbd>Esc</kbd> gives the keyboard back to the page.</li>
+        </ul>
+        <h2>What is different</h2>
+        <p>Hyprland does not start without a graphics card, so sway manages the windows here and answers Waybar in Hyprland's language. The battery and the Wi-Fi are simulated, and there is no sound.</p>
+    </div>
 </section>
 </main>
 </body>

@@ -1,0 +1,6 @@
+#!/bin/sh
+# suspend, reboot and poweroff: the page that runs this machine does them
+case $1 in
+    suspend | reboot | poweroff) echo "$1" > /dev/ttyS1 ;;
+    *) echo "systemctl: there is no systemd here" >&2; exit 1 ;;
+esac

@@ -2,6 +2,17 @@
 @font-face { font-family: "Ubuntu Sans"; src: url("/fonts/ubuntu-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Shell Mono"; src: url("/fonts/shell-mono.woff2") format("woff2"); font-display: swap; }
 
+@font-face {
+    font-family: "Archivo"; src: url("/fonts/archivo-latin.woff2") format("woff2");
+    font-weight: 700 900; font-stretch: 62% 100%; font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Archivo"; src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
+    font-weight: 700 900; font-stretch: 62% 100%; font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* Five yarns per carpet. Everything on the site is one of them. */
 :root {
     --field: #9a1b38; --deep: #2a0d26; --light: #ffeadd; --accent: #45d0cf; --second: #f2a541;
@@ -10,8 +21,10 @@
     --display: "Adventor", "URW Gothic", "Century Gothic", sans-serif;
     --text: "Ubuntu Sans", Ubuntu, system-ui, sans-serif;
     --mono: "Shell Mono", ui-monospace, monospace;
+    --headline: "Archivo", "Arial Narrow", Impact, sans-serif;
     --gutter: max(5vw, 16px, (100vw - 1240px) / 2);
-    --bar: 46px;
+    --bar: 52px;
+    --bar-room: calc(var(--bar) + 20px); /* the bar with the gaps above and below it */
     color-scheme: dark;
 }
 :root[data-carpet="indigo"] {
@@ -29,7 +42,7 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 24px); -webkit-text-size-adjust: 100%; }
 body {
     --bg: var(--page); --ink: var(--page-ink); --hi: var(--hi-page);
     margin: 0; background: var(--bg); color: var(--ink);
@@ -52,20 +65,47 @@ a:hover { text-decoration-thickness: 2px; }
 .deep { --bg: var(--deep); --ink: var(--light); --hi: var(--hi-deep); color-scheme: dark; }
 .light { --bg: var(--light); --ink: var(--deep); --hi: var(--hi-light); color-scheme: light; }
 
-/* The bar, after the one in the Quickshell project */
+/* The bar floats above every page, after the one in the Quickshell project */
 .bar {
-    position: sticky; top: 0; z-index: 20; height: var(--bar);
+    /* One triangle of the carpet's border, seven knots wide and four high, to cut other shapes with */
+    --teeth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    position: fixed; z-index: 20; top: 10px; left: 0; right: 0; width: min(100% - 24px, 1280px); height: var(--bar); margin-inline: auto;
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
-    padding: 0 max(14px, env(safe-area-inset-left, 0px)); background: var(--bg); color: var(--ink);
+    padding: 0 7px 0 18px; border-radius: 14px; background: var(--bg); color: var(--ink); box-shadow: 0 18px 40px -18px rgb(0 0 0 / .6);
+    transition: translate .45s cubic-bezier(.2, .75, .1, 1), background-color .5s, color .5s;
 }
+/* Reading on down the page, the bar steps up out of the way; scrolling up brings it straight back */
+.bar.tucked:not(:focus-within) { translate: 0 calc(-100% - 56px); }
+/* The thread along its bottom: how much of the page is behind you */
+.bar .read { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px; background: var(--hi); transform-origin: left; transform: scaleX(var(--progress, 0)); pointer-events: none; }
+.bar + .band { margin-top: var(--bar-room); } /* a page without a carpet for the bar to float over */
 .bar a { text-decoration: none; }
-.bar .home { font: 700 17px/1 var(--display); padding: 14px 0; }
+.bar .home { font: 700 19px/20px var(--display); padding: 14px 0; } /* an even line, so that it is centred on whole pixels */
 .bar nav { display: flex; align-items: center; gap: 6px; }
 
-/* The name and the word Projects: plain words in the type of the name, each with a small arrow that shows a menu opens from it */
+.bar a.home { flex: none; white-space: nowrap; } /* away from the home page the name is a link back to it */
+
+/* Everything in the bar moves in its own way under the pointer, and each way is one of making a carpet: the name is
+   woven, the word Projects is sewn, a # is a knot pulled tight, the parts of the page soak up dye, a project card grows
+   a border, and GitHub is dipped into the dye. */
+
+/* The name: its letters pass each other like yarns on a loom, one going over and the next going under, and a dyed copy
+   of each letter comes in where the plain one went out. They travel whole pixels, so that the copy ends up exactly where
+   the letter was. */
+.woven { --pass: 26px; display: block; margin: -4px 0; padding: 4px 0; overflow: hidden; }
+.woven i { --way: -1; position: relative; display: inline-block; font-style: normal; transition: translate .5s cubic-bezier(.2, .75, .1, 1) calc(var(--n) * 28ms); }
+.woven i:nth-child(even) { --way: 1; }
+.woven i::after { content: attr(data-letter); position: absolute; top: 0; left: 0; color: var(--hi); translate: 0 calc(var(--way) * -1 * var(--pass)); }
+.home:focus-visible .woven i, .home[aria-expanded="true"] .woven i { translate: 0 calc(var(--way) * var(--pass)); }
+@media (hover: hover) {
+    .home:hover .woven i { translate: 0 calc(var(--way) * var(--pass)); }
+}
+
+/* The words that open a menu, the name on the home page and Projects on every page: plain words in the type of the name,
+   each with a small arrow that shows a menu opens from it */
 .bar .drop {
     flex: none; display: flex; align-items: center; gap: 8px; height: 38px; margin: 0; padding: 0 10px; border: 0; border-radius: 9px;
-    background: none; color: inherit; font: 700 17px/1 var(--display); white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s;
+    background: none; color: inherit; font: 700 19px/20px var(--display); white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s;
 }
 .bar .drop.home { margin-left: -10px; } /* the name keeps its place against the edge of the bar */
 .drop::after {
@@ -75,17 +115,24 @@ a:hover { text-decoration-thickness: 2px; }
 .drop:hover, .drop[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .drop:hover::after, .drop[aria-expanded="true"]::after { opacity: 1; }
 .drop[aria-expanded="true"]::after { margin-top: 3px; rotate: 225deg; }
-.drop[data-here] { color: var(--hi); }
+.drop[data-here] { --thread: var(--ink); color: var(--hi); }
+/* Projects: a row of stitches sewn under the word from the left, and the thread is pulled out again to the right */
+.sewn {
+    margin-bottom: -4px; padding-bottom: 4px; transition: background-size .4s cubic-bezier(.3, .6, .3, 1);
+    background: repeating-linear-gradient(90deg, var(--thread, var(--hi)) 0 5px, transparent 5px 8px) 100% 100% / 0 2px no-repeat;
+}
+.drop:is(:hover, :focus-visible, [aria-expanded="true"]) .sewn { background-position: 0 100%; background-size: calc(100% - 1px) 2px; } /* ends on a whole stitch */
 
-/* Both menus slide down from the bar, and their entries settle in one after another */
+/* Both menus slide down from the bar, and their entries settle in one after another, by turns from above and from below */
 .menu {
-    position: absolute; inset: 100% 0 auto; display: grid; gap: 8px;
-    max-height: calc(100dvh - var(--bar)); overflow: auto; padding: 18px calc(var(--gutter) - 16px) 24px;
-    background: var(--bg); border-bottom: 6px solid var(--field); animation: drop .35s cubic-bezier(.2, .75, .1, 1);
+    position: absolute; inset: calc(100% + 8px) 0 auto; display: grid; gap: 8px;
+    max-height: calc(100dvh - var(--bar-room) - 8px); overflow: auto; padding: 12px;
+    border-radius: 14px; background: var(--bg); box-shadow: 0 24px 50px -20px rgb(0 0 0 / .7); animation: drop .35s cubic-bezier(.2, .75, .1, 1);
 }
 .menu > li { animation: settle .45s cubic-bezier(.2, .75, .1, 1) calc(80ms + var(--n, 0) * 30ms) backwards; }
+.menu > li:nth-child(even) { --from: 10px; }
 @keyframes drop { from { clip-path: inset(0 0 100% 0); translate: 0 -12px; } to { clip-path: inset(0); translate: none; } }
-@keyframes settle { from { opacity: 0; translate: 0 -10px; } }
+@keyframes settle { from { opacity: 0; translate: 0 var(--from, -10px); } }
 .menu a { position: relative; border-radius: 12px; transition: background-color .2s, color .2s; }
 .menu a:focus-visible { outline-offset: -3px; }
 
@@ -93,26 +140,55 @@ a:hover { text-decoration-thickness: 2px; }
 .places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .places a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 3px 9px; padding: 12px 14px 13px; }
 .places a::before { content: "#"; grid-area: 1 / 1; font: 700 15px/1 var(--mono); color: var(--hi); }
-.places b { grid-area: 1 / 2; font: 700 18px/1.2 var(--display); }
-.places span { grid-area: 2 / 2; font-size: 14px; line-height: 1.35; opacity: .75; }
+.places a:is(:hover, :focus-visible)::before { animation: knot .45s; }
+@keyframes knot { 35% { scale: .7; rotate: 45deg; } 70% { scale: 1.3; rotate: -10deg; } }
+/* The dye runs through the title from the left. Each title is as wide as its text, so they all take the same time. */
+.places b {
+    grid-area: 1 / 2; justify-self: start; font: 700 18px/1.2 var(--display); color: transparent;
+    background: linear-gradient(90deg, var(--hi) 40%, var(--ink) 60%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text;
+    transition: background-position .5s cubic-bezier(.3, .6, .3, 1);
+}
+.places a:is(:hover, :focus-visible) b { background-position: 0 0; }
+.places a > span { grid-area: 2 / 2; font-size: 14px; line-height: 1.35; opacity: .75; }
 .places a:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .places a[aria-current] { background: var(--hi); color: var(--bg); }
 .places a[aria-current]::before { color: inherit; }
+.places a[aria-current] b { background: none; color: inherit; }
 
 /* The projects: numbered cards, and one more for everything else */
 .projects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .projects a { display: grid; gap: 4px; align-content: start; height: 100%; padding: 14px 16px 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .projects a::after { content: "→"; position: absolute; top: 11px; right: 14px; opacity: 0; translate: -6px 0; transition: opacity .2s, translate .2s; }
-.projects a:hover::after, .projects a:focus-visible::after { opacity: 1; translate: none; }
-.projects i { margin-bottom: 4px; font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: .04em; color: var(--hi); }
+.projects a:is(:hover, :focus-visible)::after { opacity: 1; translate: none; }
+/* A border of small triangles, as on the carpet, grows out of the lower edge of the card one row of knots at a time */
+.projects a::before {
+    content: ""; position: absolute; inset: auto 0 0; height: 8px; border-radius: 0 0 12px 12px;
+    background: linear-gradient(to top, var(--second) 2px, var(--hi) 2px); mask: var(--teeth) 50% 100% / 14px 8px repeat-x;
+    clip-path: inset(100% 0 0); transition: clip-path .32s steps(4);
+}
+.projects a:is(:hover, :focus-visible)::before { clip-path: inset(0); }
+.projects a > i { margin-bottom: 4px; font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: .04em; color: var(--hi); }
 .projects b { font: 700 18px/1.2 var(--display); }
-.projects span { font-size: 15px; line-height: 1.4; opacity: .8; }
+.projects a > span { font-size: 15px; line-height: 1.4; opacity: .8; }
 .projects a:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
 .projects a[aria-current] { background: var(--hi); color: var(--bg); }
-.projects a[aria-current] i { color: inherit; }
+.projects a[aria-current] > i { color: inherit; }
+.projects a[aria-current]::before { background: var(--bg); }
 .projects .rest a { align-content: end; background: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 22%, transparent); }
 .projects .rest a:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.bar .out { justify-self: end; font-size: 15px; padding: 10px 0; }
+.bar .out {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; align-items: center; height: 38px; padding: 2px 14px 0; border-radius: 9px; background: var(--hi); color: var(--bg);
+    font-family: var(--headline); font-size: 16px; font-weight: 900; font-stretch: 82%; text-transform: uppercase; letter-spacing: -.005em;
+}
+/* The dye rises behind the word, with the teeth of the carpet's border along its edge */
+.bar .out::before {
+    content: ""; position: absolute; z-index: -1; inset: -8px 0 0; background: var(--ink);
+    mask: var(--teeth) 50% 0 / 14px 8px repeat-x, linear-gradient(#000 0 0) 0 8px no-repeat;
+    translate: 0 100%; transition: translate .45s cubic-bezier(.3, .6, .3, 1);
+}
+.bar .out:is(:hover, :focus-visible)::before { translate: none; }
+.bar .out:is(:hover, :focus-visible) { background: var(--ink); transition: background-color 0s .45s; } /* once covered, so that no old colour shows around the corners */
 
 /* The colours of the site, in the bar on every page */
 .bar .ends { justify-self: end; display: flex; align-items: center; gap: 12px; }
@@ -120,10 +196,15 @@ a:hover { text-decoration-thickness: 2px; }
 .dye {
     width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
     background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3);
-    transition: scale .15s, box-shadow .2s;
+    transition: scale .15s, rotate .5s cubic-bezier(.2, .75, .1, 1), box-shadow .2s;
 }
-.dye:hover { scale: 1.12; }
+.dye:hover { scale: 1.12; rotate: 180deg; } /* its two yarns change places */
 .dye[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+
+/* Another page of the site, open on top of the one the visit began with (pages.js) */
+.page-frame { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; border: 0; background: var(--page); visibility: hidden; }
+.page-frame.shown { visibility: visible; }
+.covered { overflow: hidden; }
 
 /* Buttons */
 .button {
@@ -149,6 +230,11 @@ a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 760px) {
     .places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 700px) {
+    .bar { top: 8px; width: calc(100% - 16px); padding: 0 6px 0 14px; }
+    .bar :is(.home, .drop) { font-size: 18px; }
+    .bar .out { height: 36px; padding: 2px 10px 0; font-size: 15px; }
+}
 @media (max-width: 640px) {
     .bar .ends { gap: 8px; }
     .dyes { padding: 0; background: none; }
@@ -160,11 +246,12 @@ a:hover { text-decoration-thickness: 2px; }
     .bar nav { gap: 2px; }
     .bar .drop { gap: 6px; padding: 0 7px; }
     .bar .drop.home { margin-left: -7px; }
-    .menu { padding: 8px 4px 16px; }
+    .bar a.home { margin-right: 8px; } /* no arrow stands between the two words here */
     .projects { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .menu a { padding: 10px 12px; }
-    .menu span { display: none; }
+    .menu a > span { display: none; }
 }
+/* On the narrowest screens the GitHub button gives way to the two menus */
 @media (max-width: 340px) {
     .bar .out { display: none; }
 }

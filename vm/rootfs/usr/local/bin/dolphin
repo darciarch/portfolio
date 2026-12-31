@@ -1,0 +1,3 @@
+#!/bin/sh
+# dolphin needs half of KDE, so a lighter program opens in its place
+exec thunar "$HOME"

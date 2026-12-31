@@ -1,0 +1,67 @@
+# The window rules and keys of the desktop. Alt does the same as Super, which most systems keep for themselves.
+exec ~/.desktop
+include ~/.config/sway/wallpaper
+
+default_border none
+default_floating_border none
+gaps inner 8
+smart_gaps off
+focus_follows_mouse yes
+seat * hide_cursor 0
+
+workspace number 1
+
+bindsym {
+    Mod4+Return exec kitty
+    Mod1+Return exec kitty
+    Mod4+q kill
+    Mod1+q kill
+    Mod4+f fullscreen toggle
+    Mod1+f fullscreen toggle
+    Mod4+a exec ~/.config/sway/toggle-bar
+    Mod1+a exec ~/.config/sway/toggle-bar
+}
+bindsym Mod4+Left focus left
+bindsym Mod4+Right focus right
+bindsym Mod4+Up focus up
+bindsym Mod4+Down focus down
+bindsym Mod4+1 workspace number 1
+bindsym Mod4+Shift+1 move container to workspace number 1
+bindsym Mod4+2 workspace number 2
+bindsym Mod4+Shift+2 move container to workspace number 2
+bindsym Mod4+3 workspace number 3
+bindsym Mod4+Shift+3 move container to workspace number 3
+bindsym Mod4+4 workspace number 4
+bindsym Mod4+Shift+4 move container to workspace number 4
+bindsym Mod4+5 workspace number 5
+bindsym Mod4+Shift+5 move container to workspace number 5
+bindsym Mod4+6 workspace number 6
+bindsym Mod4+Shift+6 move container to workspace number 6
+bindsym Mod4+7 workspace number 7
+bindsym Mod4+Shift+7 move container to workspace number 7
+bindsym Mod4+8 workspace number 8
+bindsym Mod4+Shift+8 move container to workspace number 8
+bindsym Mod4+9 workspace number 9
+bindsym Mod4+Shift+9 move container to workspace number 9
+bindsym Mod1+Left focus left
+bindsym Mod1+Right focus right
+bindsym Mod1+Up focus up
+bindsym Mod1+Down focus down
+bindsym Mod1+1 workspace number 1
+bindsym Mod1+Shift+1 move container to workspace number 1
+bindsym Mod1+2 workspace number 2
+bindsym Mod1+Shift+2 move container to workspace number 2
+bindsym Mod1+3 workspace number 3
+bindsym Mod1+Shift+3 move container to workspace number 3
+bindsym Mod1+4 workspace number 4
+bindsym Mod1+Shift+4 move container to workspace number 4
+bindsym Mod1+5 workspace number 5
+bindsym Mod1+Shift+5 move container to workspace number 5
+bindsym Mod1+6 workspace number 6
+bindsym Mod1+Shift+6 move container to workspace number 6
+bindsym Mod1+7 workspace number 7
+bindsym Mod1+Shift+7 move container to workspace number 7
+bindsym Mod1+8 workspace number 8
+bindsym Mod1+Shift+8 move container to workspace number 8
+bindsym Mod1+9 workspace number 9
+bindsym Mod1+Shift+9 move container to workspace number 9

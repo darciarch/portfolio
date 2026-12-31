@@ -39,10 +39,12 @@ const noise = (a, b) => {
 };
 
 export class Loom {
-    /** With fill, the carpet covers whatever height the page gives the canvas, centred both ways. */
-    constructor(canvas, { fill = false } = {}) {
+    /** With fill, the carpet covers whatever height the page gives the canvas, centred both ways.
+        An Edge shows as many rows of the field above its border as above says. */
+    constructor(canvas, { fill = false, above = 0 } = {}) {
         this.canvas = canvas;
         this.fill = fill;
+        this.above = above;
         this.top = 0;
         this.context = canvas.getContext("2d");
         this.yarn = ACCENT;
@@ -133,7 +135,11 @@ export class Loom {
         if (out === 1) return SECOND;
         if (out === 3) return FIELD;
 
-        // Two kinds of stepped diamonds, set like bricks
+        return this.diamonds(dx, dy);
+    }
+
+    /** Two kinds of stepped diamonds, set like bricks */
+    diamonds(dx, dy) {
         const big = Math.abs(mod(dx + 13, 26) - 13) + Math.abs(mod(dy + 13, 26) - 13);
         const small = Math.abs(mod(dx, 26) - 13) + Math.abs(mod(dy, 26) - 13);
         if (big <= 1) return SECOND;
@@ -269,7 +275,7 @@ export class Edge extends Loom {
         const pixels = Math.round(this.width * ratio);
         this.size = Math.max(2, Math.round(4 * ratio));
         this.columns = Math.ceil(pixels / this.size) | 1;
-        this.rows = BORDER;
+        this.rows = this.above + BORDER;
         this.left = Math.floor((pixels - this.columns * this.size) / 2);
         this.canvas.width = pixels;
         this.canvas.height = (this.rows + FRINGE) * this.size;
@@ -277,7 +283,9 @@ export class Edge extends Loom {
     }
 
     yarnAt(x, y) {
-        return this.border(Math.abs(x - (this.columns - 1) / 2), this.rows - 1 - y);
+        const dx = Math.abs(x - (this.columns - 1) / 2);
+        const edge = this.rows - 1 - y;
+        return edge < BORDER ? this.border(dx, edge) : this.diamonds(dx, edge - BORDER);
     }
 
     fringe() {

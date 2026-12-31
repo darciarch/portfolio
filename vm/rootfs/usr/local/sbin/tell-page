@@ -1,0 +1,6 @@
+#!/bin/sh
+# The backlight of this machine is the page around it, which hears of every change through the second serial port
+light=/sys/class/backlight/intel_backlight/brightness
+while inotifywait -qq -e modify $light; do
+    echo "brightness $(cat $light)" > /dev/ttyS1
+done

@@ -1,0 +1,67 @@
+diff --git a/src/widgets/CMakeLists.txt b/src/widgets/CMakeLists.txt
+index ec1dd4f..19f8d5c 100644
+--- a/src/widgets/CMakeLists.txt
++++ b/src/widgets/CMakeLists.txt
+@@ -1,5 +1,6 @@
+ qt_add_library(quickshell-widgets STATIC
+ 	cliprect.cpp
++	softwareclip.cpp
+ 	wrapper.cpp
+ 	marginwrapper.cpp
+ )
+@@ -36,5 +37,5 @@ install_qml_module(quickshell-widgets)
+ 
+ qs_module_pch(quickshell-widgets)
+ 
+-target_link_libraries(quickshell-widgets PRIVATE Qt::Quick)
++target_link_libraries(quickshell-widgets PRIVATE Qt::Quick Qt::QuickPrivate)
+ target_link_libraries(quickshell PRIVATE quickshell-widgetsplugin)
+diff --git a/src/widgets/ClippingRectangle.qml b/src/widgets/ClippingRectangle.qml
+index 604f346..c02c01e 100644
+--- a/src/widgets/ClippingRectangle.qml
++++ b/src/widgets/ClippingRectangle.qml
+@@ -26,7 +26,7 @@ Item {
+ 	/// Defaults to true if any corner has a non-zero radius, otherwise false.
+ 	property /*bool*/alias antialiasing: rectangle.antialiasing
+ 	/// The background color of the rectangle, which goes under its content.
+-	property /*color*/alias color: shader.backgroundColor
++	property color color: "white"
+ 	/// See @@QtQuick.Rectangle.border.
+ 	property clippingRectangleBorder border
+ 	/// Radius of all corners. Defaults to 0.
+@@ -78,15 +78,34 @@ Item {
+ 		id: shaderSource
+ 		hideSource: true
+ 		sourceItem: contentItemContainer
++		textureMirroring: software.active ? ShaderEffectSource.NoMirroring : ShaderEffectSource.MirrorVertically
+ 	}
+ 
+ 	ShaderEffect {
+ 		id: shader
++		visible: !software.active
+ 		anchors.fill: root
+ 		fragmentShader: `qrc:/Quickshell/Widgets/shaders/cliprect${root.contentUnderBorder ? "-ub" : ""}.frag.qsb`
+ 		property Rectangle rect: rectangle
+-		property color backgroundColor: "white"
++		property color backgroundColor: root.color
+ 		property color borderColor: root.border.color
+ 		property ShaderEffectSource content: shaderSource
+ 	}
++
++	// Without a graphics card there are no shaders
++	Loader {
++		id: software
++		anchors.fill: root
++		active: root.GraphicsInfo.api === GraphicsInfo.Software
++		sourceComponent: SoftwareClip {
++			source: shaderSource
++			color: root.color
++			borderColor: root.border.color
++			borderWidth: root.border.width
++			topLeft: root.topLeftRadius
++			topRight: root.topRightRadius
++			bottomLeft: root.bottomLeftRadius
++			bottomRight: root.bottomRightRadius
++		}
++	}
+ }

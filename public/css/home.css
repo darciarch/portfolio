@@ -2,30 +2,17 @@
    Big condensed capitals for the headlines, cards with hard shadows, and sections that meet in
    stepped knots instead of straight lines. Every colour is still one of the five yarns. */
 
-@font-face {
-    font-family: "Archivo"; src: url("/fonts/archivo-latin.woff2") format("woff2");
-    font-weight: 700 900; font-stretch: 62% 100%; font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Archivo"; src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
-    font-weight: 700 900; font-stretch: 62% 100%; font-display: swap;
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 :root {
-    --headline: "Archivo", "Arial Narrow", Impact, sans-serif;
-    --bar: 52px;
     --pad: clamp(72px, 8.5vw, 136px);
     --line: color-mix(in srgb, var(--ink) 18%, transparent);
     --knot: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1zm0 2h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/></svg>');
     --teeth: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4"><path d="M0 4h8v-1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1z"/></svg>');
 }
-html { scroll-padding-top: calc(var(--bar) + 24px); overflow-x: clip; }
+html { overflow-x: clip; }
 body { font-size: 17px; }
 
 /* Type */
-h1, h2, .eyebrow, .button, .bar .out, .tag, .part b,
+h1, h2, .eyebrow, .button, .tag, .part b,
 .tile h3, .group > h3, .repos a, .stats dd, .ticker .price {
     font-family: var(--headline); font-weight: 900; font-stretch: 75%; text-transform: uppercase; letter-spacing: -.005em;
 }
@@ -56,23 +43,6 @@ h2 { font-size: clamp(36px, 5vw, 80px); line-height: .88; }
 .button.quiet { --shade: color-mix(in srgb, currentColor 22%, transparent); }
 .actions { gap: 14px 18px; }
 .actions > a:not(.button) { font-weight: 700; }
-
-/* The bar floats above the page */
-.bar {
-    position: fixed; top: 10px; left: 0; right: 0; width: min(100% - 24px, 1280px); height: var(--bar); margin-inline: auto;
-    padding: 0 7px 0 18px; border-radius: 14px; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .6);
-    transition: translate .45s cubic-bezier(.2, .75, .1, 1), background-color .5s, color .5s;
-}
-/* Reading on down the page, the bar steps up out of the way; scrolling up brings it straight back */
-.bar.tucked:not(:focus-within) { translate: 0 calc(-100% - 56px); }
-.bar :is(.home, .drop) { font-size: 19px; }
-.bar .out {
-    display: flex; align-items: center; height: 38px; padding: 2px 14px 0; border-radius: 9px;
-    background: var(--hi); color: var(--bg); font-size: 16px; font-stretch: 82%;
-}
-.bar .out:hover { background: var(--ink); }
-.menu { inset: calc(100% + 8px) 0 auto; padding: 12px; border: 0; border-radius: 14px; box-shadow: 0 24px 50px -20px rgb(0 0 0 / .7); }
-.progress { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px; background: var(--hi); transform-origin: left; transform: scaleX(var(--progress, 0)); pointer-events: none; }
 
 /* Stepped knots where one section meets the next */
 .knotted { position: relative; }
@@ -342,19 +312,12 @@ main > section, .foot { background: var(--bg); color: var(--ink); transition: ba
     .repos li::after { grid-column: 2; grid-row: 1 / span 3; }
 }
 @media (max-width: 700px) {
-    .bar { top: 8px; width: calc(100% - 16px); padding: 0 6px 0 14px; }
-    .bar :is(.home, .drop) { font-size: 18px; }
-    .bar .out { height: 36px; padding: 2px 10px 0; font-size: 15px; }
     .loom-tools p { flex-basis: 100%; }
 }
 @media (max-width: 560px) {
     .parts { grid-template-columns: minmax(0, 1fr); }
     .controls { gap: 10px; padding: 36px 12px 10px; }
     .play { width: 34px; height: 34px; }
-}
-/* On the narrowest screens the GitHub button gives way to the two menus; the footer links to GitHub as well */
-@media (max-width: 340px) {
-    .bar .out { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .grow { scale: none; }

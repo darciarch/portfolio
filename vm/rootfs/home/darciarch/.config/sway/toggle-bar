@@ -1,0 +1,4 @@
+#!/bin/sh
+# Super+A: hides the bar on this workspace, in the way of whichever project is running
+pgrep -x quickshell > /dev/null && exec quickshell ipc call bar toggle
+exec ~/.config/waybar/scripts/toggle_workspace_bar.sh

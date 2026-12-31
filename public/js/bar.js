@@ -1,16 +1,29 @@
+import "./pages.js"; // before anything on the page asks for a frame to draw in
 import { projects } from "./projects.js";
+import { track, pinned } from "./scrolly.js";
 
 const make = (tag, props = {}, ...children) => {
     const element = Object.assign(document.createElement(tag), props);
     element.append(...children);
     return element;
 };
+/* The name in the bar: every letter is a yarn of its own, so that site.css can weave them past each other under the
+   pointer. Screen readers get the word in one piece, as they would otherwise spell it out. */
+const weave = (word) => [
+    make("span", { className: "sr", textContent: word }),
+    make("span", { className: "woven", ariaHidden: "true" }, ...[...word].map((letter, n) => {
+        const yarn = make("i", { textContent: letter });
+        yarn.dataset.letter = letter;
+        yarn.style.setProperty("--n", n);
+        return yarn;
+    }))
+];
 const address = ({ slug }) => `/live/${slug}/`;
 const here = projects.findIndex((project) => location.pathname.startsWith(address(project)));
 
-/* Navigation: two menus that drop down from the bar. The name opens the parts of the home page, each with a # in
-   front as in-page links: four of them, each covering one or more sections of home.html, by their ids. The projects
-   are pages of their own, so they open from the word next to it. */
+/* Navigation. The projects are pages of their own, and drop down from the word Projects. The name stands before it: on
+   the home page it opens the parts of that page, each with a # in front as in-page links, and on every other page it is
+   a plain link home. There are four parts, each covering one or more sections of home.html, by their ids. */
 const PLACES = [
     ["top", "About me", "The carpet, and a few words about me", ["top", "about"]],
     ["projects", "Projects", "Seven of them, all live in the browser", ["projects", "shell", "knotvision", "traffic", "more"]],
@@ -18,26 +31,16 @@ const PLACES = [
     ["repositories", "Repositories", "Everything else on GitHub", ["repositories"]]
 ];
 const onHome = PLACES.every(([, , , sections]) => sections.every((id) => document.getElementById(id)));
-const toPart = (id) => onHome ? `#${id}` : id === "top" ? "/home" : `/home#${id}`;
 
 // A plain word in the bar, in the same type as the name, with a small arrow to show that a menu opens from it
-const dropper = (className, label, controls) => {
-    const button = make("button", { type: "button", className: `drop ${className}` }, label);
+const dropper = (className, controls, ...label) => {
+    const button = make("button", { type: "button", className: `drop ${className}` }, ...label);
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", controls);
     return button;
 };
-const homeLink = document.querySelector(".bar .home");
-const opensPlaces = dropper("home", homeLink.textContent, "places");
-opensPlaces.append(make("span", { className: "sr", textContent: onHome ? ", parts of this page" : ", parts of the home page" }));
-const opensProjects = dropper("projects-opener", "Projects", "menu");
+const opensProjects = dropper("projects-opener", "menu", make("span", { className: "sewn", textContent: "Projects" }));
 if (here >= 0) opensProjects.dataset.here = "";
-
-const placeLinks = PLACES.map(([id, title, about]) => make("a", { href: toPart(id) },
-    make("b", { textContent: title }),
-    make("span", { textContent: about })));
-const places = make("ul", { className: "menu places", id: "places", hidden: true }, ...placeLinks.map((link) => make("li", {}, link)));
-places.setAttribute("aria-label", onHome ? "Parts of this page" : "Parts of the home page");
 
 const entries = projects.map((project, i) => {
     const link = make("a", { href: address(project) },
@@ -47,20 +50,28 @@ const entries = projects.map((project, i) => {
     if (i === here) link.setAttribute("aria-current", "page");
     return make("li", {}, link);
 });
-entries.push(make("li", { className: "rest" }, make("a", { href: toPart("repositories") },
+entries.push(make("li", { className: "rest" }, make("a", { href: onHome ? "#repositories" : "/home#repositories" },
     make("b", { textContent: "Everything else" }),
     make("span", { textContent: "All my public repositories" }))));
 const menu = make("ul", { className: "menu projects", id: "menu", hidden: true }, ...entries);
 menu.setAttribute("aria-label", "Projects");
 
-// Each entry settles into place a moment after the one before it, as the menu slides down
-for (const list of [places, menu]) [...list.children].forEach((item, n) => item.style.setProperty("--n", n));
-
-const nav = make("nav", { ariaLabel: "Main" }, opensPlaces, places, opensProjects, menu);
+const menus = [[opensProjects, menu]]; // each button with the list it opens
+const homeLink = document.querySelector(".bar .home");
+const name = homeLink.textContent;
+const nav = make("nav", { ariaLabel: "Main" });
 homeLink.replaceWith(nav);
 
-// On the home page, the part whose section is under the middle of the screen is the one lit in the menu
 if (onHome) {
+    const opensPlaces = dropper("home", "places", ...weave(name), make("span", { className: "sr", textContent: ", parts of this page" }));
+    const placeLinks = PLACES.map(([id, title, about]) => make("a", { href: `#${id}` },
+        make("b", { textContent: title }),
+        make("span", { textContent: about })));
+    const places = make("ul", { className: "menu places", id: "places", hidden: true }, ...placeLinks.map((link) => make("li", {}, link)));
+    places.setAttribute("aria-label", "Parts of this page");
+    menus.unshift([opensPlaces, places]);
+
+    // The part whose section is under the middle of the screen is the one lit in the menu
     const middle = new IntersectionObserver((seen) => {
         for (const { target, isIntersecting } of seen) {
             if (!isIntersecting) continue;
@@ -69,7 +80,14 @@ if (onHome) {
         }
     }, { rootMargin: "-45% 0px -54% 0px" });
     PLACES.flatMap(([, , , sections]) => sections).forEach((id) => middle.observe(document.getElementById(id)));
+} else {
+    homeLink.replaceChildren(...weave(name), make("span", { className: "sr", textContent: ", home page" }));
+    nav.append(homeLink);
 }
+nav.append(...menus.flat());
+
+// Each entry settles into place a moment after the one before it, as the menu slides down
+for (const [, list] of menus) [...list.children].forEach((item, n) => item.style.setProperty("--n", n));
 
 /* Colours: every page takes its five yarns from one carpet, and the bar can dye it again */
 const DYES = [
@@ -92,19 +110,24 @@ dyes.setAttribute("aria-label", "Colours of the site");
 const dyed = () => root.dataset.carpet || DYES[0].value;
 const markDye = () => swatches.forEach((button) => button.setAttribute("aria-pressed", button.value === dyed()));
 let dyeing;
-dyes.addEventListener("click", ({ target }) => {
-    let { value } = target.closest(".dye") ?? {};
-    if (!value) return;
-    if (compact.matches && value === dyed()) value = DYES[(DYES.findIndex((dye) => dye.value === value) + 1) % DYES.length].value;
+const wear = (value) => {
     root.dataset.carpet = value;
-    try { localStorage.setItem("carpet", value); } catch { /* not remembered, still applied */ }
     root.classList.add("dyeing");
     clearTimeout(dyeing);
     dyeing = setTimeout(() => root.classList.remove("dyeing"), 700);
     markDye();
-    if (compact.matches) swatches.find((button) => button.value === value).focus();
     document.dispatchEvent(new CustomEvent("dye", { detail: value }));
+};
+dyes.addEventListener("click", ({ target }) => {
+    let { value } = target.closest(".dye") ?? {};
+    if (!value) return;
+    if (compact.matches && value === dyed()) value = DYES[(DYES.findIndex((dye) => dye.value === value) + 1) % DYES.length].value;
+    try { localStorage.setItem("carpet", value); } catch { /* not remembered, still applied */ }
+    wear(value);
+    if (compact.matches) swatches.find((button) => button.value === value).focus();
 });
+// Pages that are open out of sight, and other tabs, take on the colours chosen in this one
+addEventListener("storage", ({ key, newValue }) => { if (key === "carpet" && newValue) wear(newValue); });
 markDye();
 const out = document.querySelector(".bar .out");
 const ends = make("div", { className: "ends" }, dyes);
@@ -113,7 +136,6 @@ else document.querySelector(".bar").append(ends);
 if (out) ends.append(out);
 
 // One menu open at a time: opening one closes the other, and show(null) closes both
-const menus = [[opensPlaces, places], [opensProjects, menu]];
 const show = (open) => menus.forEach(([button, list]) => {
     list.hidden = list !== open;
     button.setAttribute("aria-expanded", list === open);
@@ -133,25 +155,58 @@ nav.addEventListener("keydown", (event) => {
 document.addEventListener("pointerdown", (event) => { if (!nav.contains(event.target)) show(null); }, true);
 addEventListener("blur", () => show(null)); // a click into Raptor's frame only shows up as this
 
-/* Project pages: the end of the carpet under the bar, and the neighbouring projects at the bottom */
+/* A thread along the bottom of the bar: how much of the page is behind you.
+   The bar steps out of the way only once you have read on down the page for a while, more than half a screen
+   without turning back, so a short scroll leaves it where it is. It comes back as soon as you scroll up. */
+const bar = document.querySelector(".bar");
+const thread = make("span", { className: "read" });
+bar.append(thread);
+const TUCK_AFTER = .6; // of the screen's height, scrolled down in one go
+let lastY = scrollY, downFrom = scrollY, nudged = false;
+/** Says that the page is about to move itself, which is no reason to show or hide the bar. */
+export const nudge = () => { nudged = true; };
+track(document.body, (rect, height) => {
+    thread.style.setProperty("--progress", pinned(rect, height).toFixed(4));
+    const y = scrollY;
+    if (nudged) {
+        nudged = false;
+        lastY = y;
+        return;
+    }
+    const moved = y - lastY;
+    if (y > 80 && Math.abs(moved) < 8) return; // the wobble of a touchpad decides nothing
+    lastY = y;
+    if (moved < 0 || y <= 80) {
+        downFrom = y;
+        bar.classList.remove("tucked");
+    } else if (y - downFrom > height * TUCK_AFTER && menus.every(([, list]) => list.hidden)) {
+        bar.classList.add("tucked");
+    }
+});
+
+/* Project pages: the end of the carpet under the bar, and a slim bar at the bottom that leads on to the other projects */
 const edge = document.querySelector(".edge");
 if (edge) {
     import("./loom.js").then(({ Edge }) => {
-        const carpet = new Edge(edge);
+        const carpet = new Edge(edge, { above: 18 }); // the bar floats over these rows
         document.addEventListener("dye", () => { carpet.dye(); carpet.draw(); });
     });
 
-    const neighbour = (step, label, className) => {
+    const neighbour = (step, way, className) => {
         const project = projects[(here + step + projects.length) % projects.length];
         return make("a", { href: address(project), className },
-            make("span", { className: "sr", textContent: `${label}: ` }),
-            make("b", { textContent: project.name }),
-            make("span", { textContent: project.about }));
+            make("i", { ariaHidden: "true" }),
+            make("span", {}, make("small", { textContent: way }), " ", make("b", { textContent: project.name })));
     };
-    document.body.append(make("nav", { className: "more", ariaLabel: "More projects" },
-        neighbour(-1, "Previous project", "back"),
-        make("a", { href: "/home#projects", textContent: "All projects" }),
-        neighbour(1, "Next project", "on")));
+    // It lies on the same surface as the page above it
+    const surface = document.querySelector(".project").classList.contains("light") ? "light" : "deep";
+    document.body.append(make("footer", { className: `ending ${surface}` },
+        make("nav", { ariaLabel: "More projects" },
+            neighbour(-1, "Previous", "back"),
+            make("a", { href: "/home#projects", className: "all" },
+                make("i", { ariaHidden: "true" }),
+                make("span", { textContent: "All projects" })),
+            neighbour(1, "Next", "on"))));
 }
 
 /* Raptor is the one project with a long download: resting on a link to it already starts that */

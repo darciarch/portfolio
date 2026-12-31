@@ -1,0 +1,15 @@
+diff --git a/src/wayland/hyprland/ipc/connection.cpp b/src/wayland/hyprland/ipc/connection.cpp
+index 45d25da..92c0916 100644
+--- a/src/wayland/hyprland/ipc/connection.cpp
++++ b/src/wayland/hyprland/ipc/connection.cpp
+@@ -189,8 +189,9 @@ void HyprlandIpc::makeRequest(
+ 	auto connectedCallback = [this, request, requestSocket, callback]() {
+ 		auto responseCallback = [requestSocket, callback]() {
+ 			auto response = requestSocket->readAll();
++			QObject::disconnect(requestSocket, &QLocalSocket::readyRead, nullptr, nullptr);
++			requestSocket->deleteLater(); // not at once, because the socket is still busy with this very signal
+ 			callback(true, std::move(response));
+-			delete requestSocket;
+ 		};
+ 
+ 		QObject::connect(requestSocket, &QLocalSocket::readyRead, this, responseCallback);

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Everything an init system would do, in the order this one machine needs it
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+for place in /dev/shm /run /tmp; do mount -t tmpfs tmpfs $place; chmod 1777 $place; done
+chmod 755 /run
+mount -t cgroup2 cgroup2 /sys/fs/cgroup
+mount -o remount,rw /
+hostname loom
+
+modprobe -a psmouse bochs snd-dummy evdev uinput laptop
+modprobe mac80211_hwsim radios=2
+mkdir -p /run/udev /run/dbus
+udevd --daemon
+udevadm trigger --action=add
+udevadm settle
+
+ip link set lo up
+ip link set eth0 up
+ip address add 192.168.86.100/24 dev eth0
+ip route add default via 192.168.86.1
+
+# The second Wi-Fi radio plays the access points. It lives in a network of its own, so the first one really has to
+# find them, log in and ask for an address.
+ip link set wlan0 name wlo1
+ip netns add air
+iw phy phy1 set netns name air
+ip netns exec air sh -c 'ip link add home type bridge; ip address add 192.168.7.1/24 dev home; ip link set home up
+    hostapd -B /etc/air/hostapd.conf; mkdir -p /var/lib/misc; touch /var/lib/misc/udhcpd.leases; udhcpd /etc/air/udhcpd.conf'
+
+dbus-uuidgen --ensure
+dbus-daemon --system
+seatd -g seat >/dev/null 2>&1 &
+NetworkManager
+chmod 666 /dev/ttyS1
+tell-page &

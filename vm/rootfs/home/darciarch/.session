@@ -1,0 +1,9 @@
+#!/bin/bash
+# From the login to the desktop. Without a graphics card both sway and Qt have to draw in software.
+[ -d "$XDG_RUNTIME_DIR" ] || exit 1
+rm -rf "$XDG_RUNTIME_DIR"/{sway*,wayland-*,hypr,pipewire-*}
+dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork 2>/dev/null
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software GDK_BACKEND=wayland GSK_RENDERER=cairo
+export XCURSOR_THEME=Adwaita NO_AT_BRIDGE=1 GTK_A11Y=none SWAY_CURSOR_TO=/dev/ttyS1
+exec sway > /tmp/sway.log 2>&1

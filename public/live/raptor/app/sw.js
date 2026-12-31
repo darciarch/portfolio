@@ -17,10 +17,21 @@ addEventListener("fetch", (event) => {
     }
 });
 
+/** The page that runs Raptor. Addresses do not tell which one it is, because pages.js changes the address of the tab
+    without leaving the page in it. So every window is asked, the visible ones first, and only Raptor answers. */
+async function findHost() {
+    const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    const ask = (client) => new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => resolve(client);
+        client.postMessage({ who: true }, [port2]);
+    });
+    const first = (some) => Promise.race([...some.map(ask), new Promise((resolve) => setTimeout(resolve, 1000))]);
+    return await first(windows.filter((client) => client.visibilityState === "visible")) ?? first(windows);
+}
+
 async function answer(request, url) {
-    const pages = (await clients.matchAll({ type: "window", includeUncontrolled: true }))
-        .filter((client) => new URL(client.url).pathname === HOST);
-    const host = pages.find((client) => client.visibilityState === "visible") ?? pages[0];
+    const host = await findHost();
     if (!host) {
         return page(`Raptor is not running. <a href="${HOST}" target="_top">Start it</a>`, 503);
     }

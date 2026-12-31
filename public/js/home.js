@@ -1,7 +1,8 @@
 import { Loom, Edge } from "./loom.js";
 import { Traffic } from "./traffic-sim.js";
 import { drawDesign, SAMPLE_YARNS } from "./design.js";
-import { track, pinned, clamp, ease, still, reveal, words, count } from "./scrolly.js";
+import { nudge } from "./bar.js";
+import { track, clamp, ease, still, reveal, words, count } from "./scrolly.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -26,34 +27,11 @@ $("#save").addEventListener("click", () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 
-/* A thread along the bottom of the bar: how much of the page is behind you.
-   The bar steps out of the way only once you have read on down the page for a while, more than half a screen
-   without turning back, so a short scroll leaves it where it is. It comes back as soon as you scroll up. */
-const bar = $(".bar");
-const progress = document.createElement("span");
-progress.className = "progress";
-bar.append(progress);
-const TUCK_AFTER = .6; // of the screen's height, scrolled down in one go
-let lastY = scrollY, frameY = scrollY, downFrom = scrollY, goingDown = false, nudged = false;
-track(document.body, (rect, height) => {
-    progress.style.setProperty("--progress", pinned(rect, height).toFixed(4));
-    const y = scrollY;
-    goingDown = y > frameY; // read by the scenes after this one, in the same frame
-    frameY = y;
-    if (nudged) { // the page moved itself back (see KnotVision), which is no reason to show or hide the bar
-        nudged = false;
-        lastY = y;
-        return;
-    }
-    const moved = y - lastY;
-    if (y > 80 && Math.abs(moved) < 8) return; // the wobble of a touchpad decides nothing
-    lastY = y;
-    if (moved < 0 || y <= 80) {
-        downFrom = y;
-        bar.classList.remove("tucked");
-    } else if (y - downFrom > height * TUCK_AFTER && !bar.querySelector(".menu:not([hidden])")) {
-        bar.classList.add("tucked");
-    }
+/* Which way the page is moving, read by the scenes after this one, in the same frame */
+let frameY = scrollY, goingDown = false;
+track(document.body, () => {
+    goingDown = scrollY > frameY;
+    frameY = scrollY;
 });
 
 /* Headlines rise word by word; cards and rows come in as they are reached */
@@ -435,12 +413,13 @@ const announce = () => {
     }
 };
 
-/* Scrolling through the pinned stretch moves the tour on, one quarter of it per part. Each time the visitor comes down
-   into it from above, every part plays out before the next can come: the scroll cannot get past the end of its
-   quarter, nor out of the stretch after the last part, until its glide has ended and the drawing has stood still for
-   a moment. Meanwhile the line above the part fills with the time left. Going back up holds nothing, and neither does
-   going down again without first going back above the stretch, arriving inside it some other way (a reload that keeps
-   the scroll, say), or following a link across it. */
+/* Scrolling through the pinned stretch moves the tour on, one quarter of it per part. The first time the visitor comes
+   down to a part from above, it plays out before the next can come: the scroll cannot get past the end of its quarter,
+   nor out of the stretch after the last part, until its glide has ended and the drawing has stood still for a moment.
+   Meanwhile the line above the part fills with the time left. A part that has been seen is never held again, however
+   often the visitor goes back above the stretch: from then on the drawing simply follows the scroll. Going back up
+   holds nothing either, and neither does arriving inside the stretch some other way (a reload that keeps the scroll,
+   say) or following a link across it. */
 const DWELL = 900; // how long a finished stage stands still before the next part can come, in milliseconds
 const knotPin = $("#knot-pin");
 const knotParts = partsOf($("#knot-parts"), (i) => {
@@ -473,10 +452,9 @@ track(knotPin, (rect, height) => {
     let index = Math.min(knotSteps - 1, Math.floor(at));
     let inside = rect.top <= 0 && rect.bottom >= height;
     const now = performance.now();
-    // Above the stretch, the next way down plays the whole tour again
+    // Coming down from above holds the parts not seen yet. The ones already reached stay reached.
     if (rect.top > 0) {
         fromTop = true;
-        reached = 0;
         heldUntil = 0;
     }
     let first = false;
@@ -487,7 +465,7 @@ track(knotPin, (rect, height) => {
             at = allowed + .97;
             index = allowed;
             inside = true;
-            nudged = true;
+            nudge();
             scrollTo({ top: scrollY + rect.top + (rect.height - height) * at / knotSlots, behavior: "instant" });
             // The next push down starts from here: measured from where it was pushed back from, it would not look
             // like a move down at all, and would slip through

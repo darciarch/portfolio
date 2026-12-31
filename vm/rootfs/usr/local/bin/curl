@@ -1,0 +1,9 @@
+#!/bin/sh
+# The browser fetches for this machine. It takes plain requests and sends them on encrypted, so an https address has to
+# leave here as http.
+for word; do
+    shift
+    case $word in https://*) word=http://${word#https://} ;; esac
+    set -- "$@" "$word"
+done
+exec /usr/bin/curl "$@"

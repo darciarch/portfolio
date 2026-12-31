@@ -37,6 +37,7 @@ async function connect() {
 }
 
 navigator.serviceWorker?.addEventListener("message", async ({ data, ports: [port] }) => {
+    if (data.who) return port.postMessage(true); // the service worker is looking for this page
     try {
         port.postMessage(await python.call("handle", data.method, data.path, data.type, data.body, data.base));
     } catch (error) {

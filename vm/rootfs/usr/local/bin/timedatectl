@@ -1,0 +1,5 @@
+#!/bin/sh
+# timedatectl show -P Timezone: comes with systemd, which is not here. The time zone is the visitor's, so the answer
+# waits until the page has said which one that is.
+until [ -s /run/timezone ]; do sleep 1; done
+cat /run/timezone
