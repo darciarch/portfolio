@@ -1,2 +1,3 @@
-# The home page lives at /home; the bare address leads there.
-/ /home 302
+# The home page lives at /home; the bare address leads there. The redirect is permanent, because search engines
+# take a temporary one as a reason to list the bare address, which has no page of its own.
+/ /home 301
